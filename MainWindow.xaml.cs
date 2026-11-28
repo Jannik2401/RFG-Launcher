@@ -57,6 +57,9 @@ public partial class MainWindow : Window
     private readonly HttpClient Http = new();
     private DispatcherTimer? PerformanceTimer;
     private DispatcherTimer? StatusCheckTimer;
+    private DispatcherTimer? PublicAccessTimer;
+    private Task<bool>? _publicAccessRefreshTask;
+    private bool _isTogglingPublicAccess;
 
     private string? LoggedInUsername;
     private string? LoggedInPassword;
@@ -102,6 +105,7 @@ public partial class MainWindow : Window
             LauncherVersionText.Text = $"Version: {CurrentLauncherVersion}";
             GameFolderText.Text = LauncherDataDirectory;
             UpdateCaptionButtons();
+            StartPublicAccessMonitor();
 
             await SilentCheckLauncherUpdateAsync();
             await TryAutoLoginAsync();
@@ -206,7 +210,17 @@ public partial class MainWindow : Window
     {
         PerformanceTimer?.Stop();
         StatusCheckTimer?.Stop();
+        PublicAccessTimer?.Stop();
         Http.Dispose();
+    }
+
+    private void StartPublicAccessMonitor()
+    {
+        PublicAccessTimer?.Stop();
+        PublicAccessTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        PublicAccessTimer.Tick += async (_, _) => await RefreshPublicAccessPolicyAsync();
+        PublicAccessTimer.Start();
+        _ = RefreshPublicAccessPolicyAsync();
     }
 
     private void OpenUrl(string url)
@@ -1049,7 +1063,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<bool> RefreshPublicAccessPolicyAsync()
+    private Task<bool> RefreshPublicAccessPolicyAsync()
+    {
+        if (_isTogglingPublicAccess) return Task.FromResult(_publicAccessPolicyKnown);
+        if (_publicAccessRefreshTask is { IsCompleted: false }) return _publicAccessRefreshTask;
+        return _publicAccessRefreshTask = RefreshPublicAccessPolicyCoreAsync();
+    }
+
+    private async Task<bool> RefreshPublicAccessPolicyCoreAsync()
     {
         try
         {
@@ -1059,16 +1080,22 @@ public partial class MainWindow : Window
             PublicAccessResponse? policy = await response.Content.ReadFromJsonAsync<PublicAccessResponse>();
             if (policy == null || !policy.Success) throw new InvalidOperationException("Server hat keine Zugriffseinstellung geliefert.");
 
+            bool stateChanged = !_publicAccessPolicyKnown || _publicAccessLocked != policy.Locked;
             _publicAccessLocked = policy.Locked;
             _publicAccessPolicyKnown = true;
-            UpdateHomeInformation();
+            if (stateChanged) UpdateHomeInformation();
             return true;
         }
         catch
         {
+            bool stateChanged = _publicAccessPolicyKnown;
             _publicAccessPolicyKnown = false;
-            UpdateHomeInformation();
+            if (stateChanged) UpdateHomeInformation();
             return false;
+        }
+        finally
+        {
+            _publicAccessRefreshTask = null;
         }
     }
 
@@ -1134,6 +1161,11 @@ public partial class MainWindow : Window
 
     private async void AdminTogglePublicAccess_Click(object sender, RoutedEventArgs e)
     {
+        if (_publicAccessRefreshTask is { IsCompleted: false } refreshTask)
+            await refreshTask;
+
+        if (_isTogglingPublicAccess) return;
+        _isTogglingPublicAccess = true;
         AdminPublicAccessButton.IsEnabled = false;
         try
         {
@@ -1163,6 +1195,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _isTogglingPublicAccess = false;
             AdminPublicAccessButton.IsEnabled = true;
         }
     }
