@@ -14,6 +14,7 @@ const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const NEWS_FILE = path.join(DATA_DIR, 'news.json');
 const GAME_INFO_FILE = path.join(DATA_DIR, 'game_info.json');
 const REPORTS_FILE = path.join(DATA_DIR, 'reports.json');
+const PUBLIC_ACCESS_FILE = path.join(DATA_DIR, 'public_access.json');
 
 // Notepad/Editor schreiben gerne ein BOM an den Anfang. Ohne das hier
 // scheitert JSON.parse und alle Accounts wuerden wie nicht existent wirken.
@@ -54,6 +55,15 @@ function readGameInfo() {
 
 function writeGameInfo(info) {
     fs.writeFileSync(GAME_INFO_FILE, JSON.stringify(info, null, 2), 'utf8');
+}
+
+function readPublicAccessLocked() {
+    const state = parseJsonFile(PUBLIC_ACCESS_FILE, { locked: false });
+    return !!(state && state.locked);
+}
+
+function writePublicAccessLocked(locked) {
+    fs.writeFileSync(PUBLIC_ACCESS_FILE, JSON.stringify({ locked: !!locked }, null, 2), 'utf8');
 }
 
 function readReports() {
@@ -181,6 +191,10 @@ if (!fs.existsSync(REPORTS_FILE)) {
     writeReports([]);
 }
 
+if (!fs.existsSync(PUBLIC_ACCESS_FILE)) {
+    writePublicAccessLocked(false);
+}
+
 function requireAdmin(req, res, next) {
     const adminUser = req.headers['x-admin-user'];
     const adminPass = req.headers['x-admin-pass'];
@@ -228,6 +242,10 @@ app.get('/api/news/latest', (req, res) => {
 });
 
 // Spiel-Versions- und GitHub-Download-Link-Endpunkt
+app.get('/api/game/public-access', (req, res) => {
+    res.json({ success: true, locked: readPublicAccessLocked() });
+});
+
 app.get('/api/game/version', (req, res) => {
     try {
         const info = readGameInfo();
@@ -483,6 +501,22 @@ app.post('/api/admin/update-game-release', requireAdmin, (req, res) => {
         res.json({ success: true, message: 'Spiel-Release erfolgreich aktualisiert!' });
     } catch (e) {
         res.json({ success: false, message: 'Fehler beim Speichern: ' + e.message });
+    }
+});
+
+app.post('/api/admin/toggle-public-access', requireAdmin, (req, res) => {
+    try {
+        const locked = !readPublicAccessLocked();
+        writePublicAccessLocked(locked);
+        res.json({
+            success: true,
+            locked,
+            message: locked
+                ? 'Öffentliche Versionen sind jetzt nur noch mit einem Account nutzbar.'
+                : 'Öffentliche Versionen sind wieder ohne Account nutzbar.'
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'Fehler beim Ändern der öffentlichen Zugriffssperre: ' + e.message });
     }
 });
 

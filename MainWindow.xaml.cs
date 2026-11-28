@@ -63,6 +63,11 @@ public partial class MainWindow : Window
     private string? LoggedInRole;
     private string? LoggedInDisplayName;
     private bool HasBetaAccess;
+    private bool _publicAccessPolicyKnown;
+    private bool _publicAccessLocked;
+    private bool _publicReleaseAvailable;
+    private string _publicReleaseStatus = "PRÜFE...";
+    private string _publicReleaseMessage = "Das öffentliche Spiel kann jeder herunterladen und spielen.";
 
     private bool _isPasswordVisible;
     private string _rawPassword = string.Empty;
@@ -628,7 +633,11 @@ public partial class MainWindow : Window
         RestoreGlyph.Visibility = isMaximized ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void HomeButton_Click(object sender, RoutedEventArgs e) => ShowPage(HomePage);
+    private void HomeButton_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPage(HomePage);
+        _ = RefreshPublicAccessPolicyAsync();
+    }
     private void UpdatesButton_Click(object sender, RoutedEventArgs e)
     {
         if (!CanAccessBeta)
@@ -641,7 +650,12 @@ public partial class MainWindow : Window
     }
     private void AccountButton_Click(object sender, RoutedEventArgs e) => ShowPage(AccountPage);
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => ShowPage(SettingsPage);
-    private void AdminButton_Click(object sender, RoutedEventArgs e) { ShowPage(AdminPage); _ = LoadAdminUserListAsync(); }
+    private void AdminButton_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPage(AdminPage);
+        _ = LoadAdminUserListAsync();
+        _ = LoadPublicAccessStateAsync();
+    }
     private void PerformanceButton_Click(object sender, RoutedEventArgs e) => ShowPage(PerformancePage);
     private void CreditsButton_Click(object sender, RoutedEventArgs e) => ShowPage(CreditsPage);
     private void ExitButton_Click(object sender, RoutedEventArgs e) => Close();
@@ -682,7 +696,27 @@ public partial class MainWindow : Window
             HomeStatusText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#FB7185")!;
         }
 
-        PublicStartButton.IsEnabled = IsPublicGameInstalled();
+        bool hasAccount = !string.IsNullOrWhiteSpace(LoggedInUsername);
+        bool publicGameAllowed = _publicAccessPolicyKnown && (!_publicAccessLocked || hasAccount);
+        PublicStartButton.IsEnabled = IsPublicGameInstalled() && publicGameAllowed;
+        PublicDownloadButton.IsEnabled = _publicReleaseAvailable && publicGameAllowed;
+        if (!_publicAccessPolicyKnown)
+        {
+            PublicReleaseStatusText.Text = "SERVER OFFLINE";
+            PublicGameMessageText.Text = "Der Zugriffsstatus konnte nicht geladen werden. Bitte Serververbindung prüfen.";
+        }
+        else if (_publicAccessLocked)
+        {
+            PublicReleaseStatusText.Text = hasAccount ? "ACCOUNT ERKANNT" : "KONTO ERFORDERLICH";
+            PublicGameMessageText.Text = hasAccount
+                ? "Der Zugang für Gäste ist gesperrt. Dein Account kann das öffentliche Game nutzen."
+                : "Der Zugang für Gäste ist gesperrt. Bitte anmelden, um öffentliche Versionen zu nutzen.";
+        }
+        else
+        {
+            PublicReleaseStatusText.Text = _publicReleaseStatus;
+            PublicGameMessageText.Text = _publicReleaseMessage;
+        }
         BetaStartButton.IsEnabled = IsGameInstalled() && CanAccessBeta;
         UpdateBetaNavigationVisibility();
     }
@@ -845,10 +879,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void PublicStartButton_Click(object sender, RoutedEventArgs e)
+    private async void PublicStartButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
+            if (!await ValidatePublicGameAccessAsync()) return;
+
             string? gameExe = FindGameExe(PublicGameDirectory);
             if (gameExe == null)
             {
@@ -941,34 +977,36 @@ public partial class MainWindow : Window
 
     private async Task CheckPublicGameAsync()
     {
-        PublicReleaseStatusText.Text = "SUCHE...";
+        _publicReleaseStatus = "SUCHE...";
+        _publicReleaseAvailable = false;
         PublicDownloadButton.IsEnabled = false;
         try
         {
+            await RefreshPublicAccessPolicyAsync();
             GitHubRelease? release = await GetLatestPublicGameReleaseAsync();
             if (release == null)
             {
-                PublicReleaseStatusText.Text = "NICHT GEFUNDEN";
-                PublicGameMessageText.Text = "Der GitHub-Release „Öffentliches Game“ wurde nicht gefunden.";
+                _publicReleaseStatus = "NICHT GEFUNDEN";
+                _publicReleaseMessage = "Der GitHub-Release „Öffentliches Game“ wurde nicht gefunden.";
                 return;
             }
 
             GitHubAsset? asset = release.Assets.FirstOrDefault(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase));
             if (asset == null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
             {
-                PublicReleaseStatusText.Text = "BUILD FEHLT";
-                PublicGameMessageText.Text = "Bitte beim GitHub-Release „Öffentliches Game“ die fertige Spiel-Datei als game.zip hinzufügen.";
+                _publicReleaseStatus = "BUILD FEHLT";
+                _publicReleaseMessage = "Bitte beim GitHub-Release „Öffentliches Game“ die fertige Spiel-Datei als game.zip hinzufügen.";
                 return;
             }
 
-            PublicReleaseStatusText.Text = "BEREIT";
-            PublicGameMessageText.Text = $"Öffentliche Version {NormalizeVersion(release.TagName)} · für alle spielbar.";
-            PublicDownloadButton.IsEnabled = true;
+            _publicReleaseStatus = "BEREIT";
+            _publicReleaseMessage = $"Öffentliche Version {NormalizeVersion(release.TagName)} · für alle spielbar.";
+            _publicReleaseAvailable = true;
         }
         catch
         {
-            PublicReleaseStatusText.Text = "OFFLINE";
-            PublicGameMessageText.Text = "Der öffentliche Release konnte nicht geladen werden. Bitte Internetverbindung prüfen.";
+            _publicReleaseStatus = "OFFLINE";
+            _publicReleaseMessage = "Der öffentliche Release konnte nicht geladen werden. Bitte Internetverbindung prüfen.";
         }
         finally
         {
@@ -981,6 +1019,8 @@ public partial class MainWindow : Window
         PublicDownloadButton.IsEnabled = false;
         try
         {
+            if (!await ValidatePublicGameAccessAsync()) return;
+
             PublicGameMessageText.Text = "Öffentliches Game wird gesucht …";
             GitHubRelease? release = await GetLatestPublicGameReleaseAsync();
             if (release == null)
@@ -1006,6 +1046,124 @@ public partial class MainWindow : Window
         finally
         {
             await CheckPublicGameAsync();
+        }
+    }
+
+    private async Task<bool> RefreshPublicAccessPolicyAsync()
+    {
+        try
+        {
+            using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10) };
+            using HttpResponseMessage response = await client.GetAsync($"{AccountServerUrl}/api/game/public-access");
+            response.EnsureSuccessStatusCode();
+            PublicAccessResponse? policy = await response.Content.ReadFromJsonAsync<PublicAccessResponse>();
+            if (policy == null || !policy.Success) throw new InvalidOperationException("Server hat keine Zugriffseinstellung geliefert.");
+
+            _publicAccessLocked = policy.Locked;
+            _publicAccessPolicyKnown = true;
+            UpdateHomeInformation();
+            return true;
+        }
+        catch
+        {
+            _publicAccessPolicyKnown = false;
+            UpdateHomeInformation();
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidatePublicGameAccessAsync()
+    {
+        if (!await RefreshPublicAccessPolicyAsync())
+        {
+            PublicGameMessageText.Text = "Der Account-Server ist nicht erreichbar. Der öffentliche Zugriff kann gerade nicht geprüft werden.";
+            return false;
+        }
+
+        if (!_publicAccessLocked) return true;
+
+        if (string.IsNullOrWhiteSpace(LoggedInUsername) || string.IsNullOrWhiteSpace(LoggedInPassword))
+        {
+            PublicGameMessageText.Text = "Gästezugriff ist gesperrt. Bitte mit einem Account anmelden.";
+            ShowPage(AccountPage);
+            return false;
+        }
+
+        try
+        {
+            using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10) };
+            using HttpResponseMessage response = await client.PostAsJsonAsync(
+                $"{AccountServerUrl}/api/login", new { username = LoggedInUsername, password = LoggedInPassword });
+            AccountResponse? result = await response.Content.ReadFromJsonAsync<AccountResponse>();
+            if (response.IsSuccessStatusCode && result?.Success == true) return true;
+
+            PublicGameMessageText.Text = result?.Message ?? "Bitte mit einem gültigen Account anmelden.";
+            return false;
+        }
+        catch
+        {
+            PublicGameMessageText.Text = "Dein Account konnte gerade nicht überprüft werden.";
+            return false;
+        }
+    }
+
+    private async Task LoadPublicAccessStateAsync()
+    {
+        AdminPublicAccessButton.IsEnabled = false;
+        try
+        {
+            if (await RefreshPublicAccessPolicyAsync())
+            {
+                AdminPublicAccessStatusText.Text = _publicAccessLocked
+                    ? "Gäste sind gesperrt; ein gültiger Account ist erforderlich."
+                    : "Öffentliche Versionen sind ohne Account spielbar.";
+                AdminPublicAccessButton.Content = _publicAccessLocked
+                    ? "Gästezugriff freigeben"
+                    : "Gästezugriff sperren";
+            }
+            else
+            {
+                AdminPublicAccessStatusText.Text = "Serverstatus konnte nicht geladen werden.";
+            }
+        }
+        finally
+        {
+            AdminPublicAccessButton.IsEnabled = true;
+        }
+    }
+
+    private async void AdminTogglePublicAccess_Click(object sender, RoutedEventArgs e)
+    {
+        AdminPublicAccessButton.IsEnabled = false;
+        try
+        {
+            using HttpClient client = CreateAdminClient();
+            var response = await client.PostAsync($"{AccountServerUrl}/api/admin/toggle-public-access", content: null);
+            PublicAccessResponse? result = await response.Content.ReadFromJsonAsync<PublicAccessResponse>();
+            if (!response.IsSuccessStatusCode || result?.Success != true)
+            {
+                AdminActionStatus.Text = result?.Message ?? $"Server-Fehler: {(int)response.StatusCode} {response.ReasonPhrase}";
+                return;
+            }
+
+            _publicAccessLocked = result.Locked;
+            _publicAccessPolicyKnown = true;
+            AdminPublicAccessStatusText.Text = _publicAccessLocked
+                ? "Gäste sind gesperrt; ein gültiger Account ist erforderlich."
+                : "Öffentliche Versionen sind ohne Account spielbar.";
+            AdminPublicAccessButton.Content = _publicAccessLocked
+                ? "Gästezugriff freigeben"
+                : "Gästezugriff sperren";
+            AdminActionStatus.Text = result.Message ?? "Zugriffseinstellung aktualisiert.";
+            UpdateHomeInformation();
+        }
+        catch (Exception ex)
+        {
+            AdminActionStatus.Text = "Zugriffseinstellung fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            AdminPublicAccessButton.IsEnabled = true;
         }
     }
 
@@ -1533,6 +1691,18 @@ public partial class MainWindow : Window
 
         [JsonPropertyName("isLocked")]
         public bool IsLocked { get; set; }
+    }
+
+    private sealed class PublicAccessResponse
+    {
+        [JsonPropertyName("success")]
+        public bool Success { get; set; }
+
+        [JsonPropertyName("locked")]
+        public bool Locked { get; set; }
+
+        [JsonPropertyName("message")]
+        public string? Message { get; set; }
     }
 
     private sealed class AdminUserListResponse

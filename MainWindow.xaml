@@ -698,6 +698,22 @@
                                     <Button Grid.Column="6" Content="Benutzer erstellen" Style="{StaticResource PrimaryButton}"
                                             Click="AdminCreateUser_Click" Height="40" FontSize="12.5" Padding="18,0" />
                                 </Grid>
+                                <Separator Style="{StaticResource ModernSeparator}" Margin="0,14,0,10" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="ÖFFENTLICHER SPIELZUGANG" Style="{StaticResource Text.FieldLabel}" />
+                                        <TextBlock x:Name="AdminPublicAccessStatusText" Text="Zugriff wird geladen …"
+                                                   Style="{StaticResource Text.Caption}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="AdminPublicAccessButton" Grid.Column="2" Content="Gästezugriff sperren"
+                                            Style="{StaticResource RowActionButton}" Click="AdminTogglePublicAccess_Click"
+                                            Height="38" Padding="16,0" />
+                                </Grid>
                             </StackPanel>
                         </Border>
 
