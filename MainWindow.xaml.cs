@@ -42,9 +42,15 @@ public partial class MainWindow : Window
         "RealisticFunfairGames",
         "Game"
     );
+    private readonly string PublicGameDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "RealisticFunfairGames",
+        "PublicGame"
+    );
 
     private string VersionFile => Path.Combine(GameDirectory, "version.txt");
     private string DigestFile => Path.Combine(GameDirectory, "game.digest");
+    private string PublicVersionFile => Path.Combine(PublicGameDirectory, "version.txt");
     private string SessionFile => Path.Combine(GameDirectory, "session.json");
     private const string GameIdentityFile = "rfg_identity.json";
 
@@ -82,18 +88,20 @@ public partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(GameDirectory);
+            Directory.CreateDirectory(PublicGameDirectory);
 
             ShowPage(HomePage);
             UpdateHomeInformation();
             StartPerformanceMonitor();
 
             LauncherVersionText.Text = $"Version: {CurrentLauncherVersion}";
-            GameFolderText.Text = GameDirectory;
+            GameFolderText.Text = LauncherDataDirectory;
             UpdateCaptionButtons();
 
             await SilentCheckLauncherUpdateAsync();
-            await CheckForUpdatesAsync();
             await TryAutoLoginAsync();
+            if (HasBetaAccess) await CheckForUpdatesAsync();
+            await CheckPublicGameAsync();
             UpdateAccountUIVisibility();
         }
         catch (Exception ex)
@@ -184,8 +192,9 @@ public partial class MainWindow : Window
         FadeIn(HeroSubtitleText, 0.50, 0.45);
         FadeIn(StatTileVersion, 0.58, 0.45);
         FadeIn(StatTileStatus, 0.66, 0.45);
-        FadeIn(StatTileBeta, 0.74, 0.45);
-        FadeIn(StartButton, 0.86, 0.50);
+        FadeIn(StatTilePublic, 0.74, 0.45);
+        FadeIn(PublicDownloadButton, 0.82, 0.45);
+        FadeIn(PublicStartButton, 0.86, 0.50);
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
@@ -254,14 +263,15 @@ public partial class MainWindow : Window
     /// Uebergibt dem Spiel, wer der Spieler ist. Das Spiel kennt sonst nur den
     /// lokalen PlayerPrefs-Namen und kann Reports keinem Account zuordnen.
     /// </summary>
-    private void WriteGameIdentity()
+    private void WriteGameIdentity(string? gameDirectory = null)
     {
         if (string.IsNullOrEmpty(LoggedInUsername)) return;
 
         try
         {
-            Directory.CreateDirectory(GameDirectory);
-            string targetDir = FindGameExe() is { } exe ? Path.GetDirectoryName(exe) ?? GameDirectory : GameDirectory;
+            gameDirectory ??= GameDirectory;
+            Directory.CreateDirectory(gameDirectory);
+            string targetDir = FindGameExe(gameDirectory) is { } exe ? Path.GetDirectoryName(exe) ?? gameDirectory : gameDirectory;
             string path = Path.Combine(targetDir, GameIdentityFile);
 
             var identity = new GameIdentity
@@ -282,11 +292,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            foreach (string dir in new[] { GameDirectory }.Concat(
-                FindGameExe() is { } exe && Path.GetDirectoryName(exe) is { } d ? new[] { d } : Array.Empty<string>()))
+            foreach (string root in new[] { GameDirectory, PublicGameDirectory })
             {
-                string path = Path.Combine(dir, GameIdentityFile);
-                if (File.Exists(path)) File.Delete(path);
+                foreach (string dir in new[] { root }.Concat(
+                    FindGameExe(root) is { } exe && Path.GetDirectoryName(exe) is { } d ? new[] { d } : Array.Empty<string>()))
+                {
+                    string path = Path.Combine(dir, GameIdentityFile);
+                    if (File.Exists(path)) File.Delete(path);
+                }
             }
         }
         catch { }
@@ -616,7 +629,16 @@ public partial class MainWindow : Window
     }
 
     private void HomeButton_Click(object sender, RoutedEventArgs e) => ShowPage(HomePage);
-    private void UpdatesButton_Click(object sender, RoutedEventArgs e) => ShowPage(UpdatesPage);
+    private void UpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessBeta)
+        {
+            ShowPage(AccountPage);
+            return;
+        }
+        ShowPage(UpdatesPage);
+        _ = CheckForUpdatesAsync();
+    }
     private void AccountButton_Click(object sender, RoutedEventArgs e) => ShowPage(AccountPage);
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => ShowPage(SettingsPage);
     private void AdminButton_Click(object sender, RoutedEventArgs e) { ShowPage(AdminPage); _ = LoadAdminUserListAsync(); }
@@ -627,7 +649,7 @@ public partial class MainWindow : Window
 
     private string LauncherDataDirectory => Path.GetDirectoryName(GameDirectory) ?? GameDirectory;
 
-    private void OpenGameFolderButton_Click(object sender, RoutedEventArgs e) => OpenFolder(GameDirectory);
+    private void OpenGameFolderButton_Click(object sender, RoutedEventArgs e) => OpenFolder(LauncherDataDirectory);
 
     private void OpenLogFolderButton_Click(object sender, RoutedEventArgs e) => OpenFolder(LauncherDataDirectory);
 
@@ -646,10 +668,10 @@ public partial class MainWindow : Window
 
     private void UpdateHomeInformation()
     {
-        string localVersion = GetLocalVersion();
+        string localVersion = File.Exists(PublicVersionFile) ? File.ReadAllText(PublicVersionFile).Trim() : string.Empty;
         HomeVersionText.Text = string.IsNullOrWhiteSpace(localVersion) ? "Keine Version installiert" : "Version " + localVersion;
 
-        if (IsGameInstalled())
+        if (IsPublicGameInstalled())
         {
             HomeStatusText.Text = "INSTALLIERT";
             HomeStatusText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#34D399")!;
@@ -660,23 +682,17 @@ public partial class MainWindow : Window
             HomeStatusText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#FB7185")!;
         }
 
-        if (string.IsNullOrEmpty(LoggedInUsername))
-        {
-            HomeBetaAccessText.Text = "NICHT EINGELOGGT";
-            HomeBetaAccessText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#FB7185")!;
-        }
-        else if (HasBetaAccess)
-        {
-            HomeBetaAccessText.Text = "ZUGRIFF GEWÄHRT";
-            HomeBetaAccessText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#34D399")!;
-        }
-        else
-        {
-            HomeBetaAccessText.Text = "ZUGRIFF VERWEIGERT";
-            HomeBetaAccessText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#FB7185")!;
-        }
+        PublicStartButton.IsEnabled = IsPublicGameInstalled();
+        BetaStartButton.IsEnabled = IsGameInstalled() && CanAccessBeta;
+        UpdateBetaNavigationVisibility();
+    }
 
-        StartButton.IsEnabled = IsGameInstalled() && HasBetaAccess;
+    private bool CanAccessBeta => !string.IsNullOrWhiteSpace(LoggedInUsername) && HasBetaAccess;
+
+    private void UpdateBetaNavigationVisibility()
+    {
+        NavUpdatesButton.Visibility = CanAccessBeta ? Visibility.Visible : Visibility.Collapsed;
+        if (!CanAccessBeta && UpdatesPage.Visibility == Visibility.Visible) ShowPage(HomePage);
     }
 
     private void StartStatusCheck()
@@ -704,10 +720,7 @@ public partial class MainWindow : Window
                     // Wenn der Account gesperrt wurde oder der Beta-Zugriff entzogen wurde -> Nur das Spiel schließen (KEIN Logout!)
                     if (result.IsLocked || !HasBetaAccess)
                     {
-                        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExeName)))
-                        {
-                            try { process.Kill(); } catch { }
-                        }
+                        TerminateBetaGame();
                     }
 
                     if (statusChanged)
@@ -717,50 +730,66 @@ public partial class MainWindow : Window
                         UpdateAccountUIVisibility();
                     }
                 }
+                else if (result != null)
+                {
+                    HasBetaAccess = false;
+                    TerminateBetaGame();
+                    UpdateHomeInformation();
+                    UpdateAccountUIVisibility();
+                }
             }
             catch { }
         };
         StatusCheckTimer.Start();
     }
 
+    private async Task<bool> ValidateBetaAccessAsync()
+    {
+        if (!CanAccessBeta) return false;
+
+        using HttpClient client = new();
+        using HttpResponseMessage response = await client.PostAsJsonAsync(
+            $"{AccountServerUrl}/api/user-status", new { username = LoggedInUsername });
+        response.EnsureSuccessStatusCode();
+        AccountResponse? result = await response.Content.ReadFromJsonAsync<AccountResponse>();
+
+        if (result == null || !result.Success || result.IsLocked || !result.HasBetaAccess)
+        {
+            HasBetaAccess = false;
+            TerminateBetaGame();
+            UpdateHomeInformation();
+            UpdateAccountUIVisibility();
+            return false;
+        }
+
+        HasBetaAccess = true;
+        LoggedInRole = result.Role ?? LoggedInRole;
+        if (!string.IsNullOrWhiteSpace(result.DisplayName)) LoggedInDisplayName = result.DisplayName;
+        UpdateHomeInformation();
+        return true;
+    }
+
     private async void StartButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            if (string.IsNullOrEmpty(LoggedInUsername))
+            if (!CanAccessBeta)
             {
-                MessageBox.Show("Bitte zuerst anmelden.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Für die Beta benötigst du einen Account mit Beta-Zugriff.", "Beta-Zugriff erforderlich", MessageBoxButton.OK, MessageBoxImage.Information);
                 ShowPage(AccountPage);
                 return;
             }
 
-            try
+            if (!await ValidateBetaAccessAsync())
             {
-                using HttpClient client = new();
-                var response = await client.PostAsJsonAsync($"{AccountServerUrl}/api/user-status", new { username = LoggedInUsername });
-                var result = await response.Content.ReadFromJsonAsync<AccountResponse>();
-                if (result != null && result.Success)
-                {
-                    HasBetaAccess = result.HasBetaAccess;
-                    if (result.IsLocked || !HasBetaAccess)
-                    {
-                        MessageBox.Show("Kein aktiver Beta-Zugriff oder Account gesperrt.", "Zugriff verweigert", MessageBoxButton.OK, MessageBoxImage.Stop);
-                        UpdateHomeInformation();
-                        return;
-                    }
-                }
-            }
-            catch { }
-
-            if (!HasBetaAccess)
-            {
-                MessageBox.Show("Du hast keinen Beta-Zugriff.", "Zugriff verweigert", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Beta-Zugriff konnte nicht bestätigt werden. Bitte erneut anmelden oder die Serververbindung prüfen.",
+                    "Zugriff verweigert", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowPage(HomePage);
                 return;
             }
 
             WriteGameIdentity();
-
-            string? gameExe = FindGameExe();
+            string? gameExe = FindGameExe(GameDirectory);
             if (gameExe == null)
             {
                 MessageBox.Show("Spiel-Executable nicht gefunden.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -777,29 +806,92 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Fehler beim Starten: " + ex.Message, "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Beta-Zugriff konnte nicht geprüft oder das Spiel nicht gestartet werden: " + ex.Message,
+                "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private async void PublicDownloadButton_Click(object sender, RoutedEventArgs e)
+    {
+        await DownloadPublicGameAsync();
     }
 
     private bool IsGameInstalled() => FindGameExe() != null;
 
-    private string? FindGameExe()
+    private bool IsPublicGameInstalled() => FindGameExe(PublicGameDirectory) != null;
+
+    private string? FindGameExe(string? gameDirectory = null)
     {
-        string directPath = Path.Combine(GameDirectory, GameExeName);
+        gameDirectory ??= GameDirectory;
+        string directPath = Path.Combine(gameDirectory, GameExeName);
         if (File.Exists(directPath)) return directPath;
-        if (!Directory.Exists(GameDirectory)) return null;
-        try { return Directory.GetFiles(GameDirectory, GameExeName, SearchOption.AllDirectories).FirstOrDefault(); }
+        if (!Directory.Exists(gameDirectory)) return null;
+        try { return Directory.GetFiles(gameDirectory, GameExeName, SearchOption.AllDirectories).FirstOrDefault(); }
         catch { return null; }
     }
 
-    private async void UpdateButton_Click(object sender, RoutedEventArgs e) => await DownloadAndInstallLatestAsync();
+    private void TerminateBetaGame()
+    {
+        string betaRoot = Path.GetFullPath(GameDirectory) + Path.DirectorySeparatorChar;
+        foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExeName)))
+        {
+            try
+            {
+                string? processPath = process.MainModule?.FileName;
+                if (!string.IsNullOrEmpty(processPath) && processPath.StartsWith(betaRoot, StringComparison.OrdinalIgnoreCase))
+                    process.Kill();
+            }
+            catch { }
+        }
+    }
+
+    private void PublicStartButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? gameExe = FindGameExe(PublicGameDirectory);
+            if (gameExe == null)
+            {
+                PublicGameMessageText.Text = "Bitte zuerst das öffentliche Game herunterladen.";
+                return;
+            }
+
+            WriteGameIdentity(PublicGameDirectory);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = gameExe,
+                Arguments = GameLaunchToken,
+                WorkingDirectory = Path.GetDirectoryName(gameExe) ?? PublicGameDirectory,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Fehler beim Starten des öffentlichen Spiels: " + ex.Message, "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessBeta)
+        {
+            ShowPage(AccountPage);
+            return;
+        }
+        await DownloadAndInstallLatestAsync();
+    }
 
     private async Task CheckForUpdatesAsync()
     {
         try
         {
             StatusText.Text = "Suche nach Updates...";
-            var release = await GetLatestGameReleaseAsync();
+            if (!await ValidateBetaAccessAsync())
+            {
+                StatusText.Text = "Beta-Zugriff nicht bestätigt.";
+                return;
+            }
+            var release = await GetLatestBetaGameReleaseAsync();
             UpdateButton.IsEnabled = true;
 
             if (release == null) { StatusText.Text = "Kein Release gefunden."; return; }
@@ -821,24 +913,20 @@ public partial class MainWindow : Window
         try
         {
             UpdateButton.IsEnabled = false;
-            var release = await GetLatestGameReleaseAsync();
+            if (!CanAccessBeta)
+            {
+                ShowPage(AccountPage);
+                return;
+            }
+            if (!await ValidateBetaAccessAsync())
+            {
+                StatusText.Text = "Beta-Zugriff nicht bestätigt.";
+                return;
+            }
+            var release = await GetLatestBetaGameReleaseAsync();
             if (release == null) return;
 
-            var asset = release.Assets.FirstOrDefault(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase));
-            if (asset == null) { MessageBox.Show("game.zip fehlt im Release.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
-
-            string tempZip = Path.Combine(Path.GetTempPath(), "RFG_game_update.zip");
-            if (File.Exists(tempZip)) File.Delete(tempZip);
-
-            StatusText.Text = "Lade herunter...";
-            using (HttpClient client = new()) { await DownloadFileWithClientAsync(client, asset.BrowserDownloadUrl, tempZip); }
-
-            StatusText.Text = "Installiere...";
-            InstallZip(tempZip);
-            File.Delete(tempZip);
-
-            File.WriteAllText(VersionFile, NormalizeVersion(release.TagName));
-            StatusText.Text = "Erfolgreich installiert!";
+            await DownloadAndInstallReleaseAsync(release, GameDirectory, VersionFile, StatusText, Progress);
             
             UpdateHomeInformation();
             await CheckForUpdatesAsync();
@@ -851,18 +939,130 @@ public partial class MainWindow : Window
         finally { UpdateButton.IsEnabled = true; }
     }
 
-    private async Task<GitHubRelease?> GetLatestGameReleaseAsync()
+    private async Task CheckPublicGameAsync()
+    {
+        PublicReleaseStatusText.Text = "SUCHE...";
+        PublicDownloadButton.IsEnabled = false;
+        try
+        {
+            GitHubRelease? release = await GetLatestPublicGameReleaseAsync();
+            if (release == null)
+            {
+                PublicReleaseStatusText.Text = "NICHT GEFUNDEN";
+                PublicGameMessageText.Text = "Der GitHub-Release „Öffentliches Game“ wurde nicht gefunden.";
+                return;
+            }
+
+            GitHubAsset? asset = release.Assets.FirstOrDefault(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase));
+            if (asset == null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            {
+                PublicReleaseStatusText.Text = "BUILD FEHLT";
+                PublicGameMessageText.Text = "Bitte beim GitHub-Release „Öffentliches Game“ die fertige Spiel-Datei als game.zip hinzufügen.";
+                return;
+            }
+
+            PublicReleaseStatusText.Text = "BEREIT";
+            PublicGameMessageText.Text = $"Öffentliche Version {NormalizeVersion(release.TagName)} · für alle spielbar.";
+            PublicDownloadButton.IsEnabled = true;
+        }
+        catch
+        {
+            PublicReleaseStatusText.Text = "OFFLINE";
+            PublicGameMessageText.Text = "Der öffentliche Release konnte nicht geladen werden. Bitte Internetverbindung prüfen.";
+        }
+        finally
+        {
+            UpdateHomeInformation();
+        }
+    }
+
+    private async Task DownloadPublicGameAsync()
+    {
+        PublicDownloadButton.IsEnabled = false;
+        try
+        {
+            PublicGameMessageText.Text = "Öffentliches Game wird gesucht …";
+            GitHubRelease? release = await GetLatestPublicGameReleaseAsync();
+            if (release == null)
+            {
+                PublicGameMessageText.Text = "Der Release „Öffentliches Game“ wurde nicht gefunden.";
+                return;
+            }
+
+            GitHubAsset? asset = release.Assets.FirstOrDefault(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase));
+            if (asset == null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            {
+                PublicGameMessageText.Text = "Im Release fehlt game.zip. Bitte lade die fertige Spieldatei als Release-Asset hoch.";
+                return;
+            }
+
+            await DownloadAndInstallReleaseAsync(release, PublicGameDirectory, PublicVersionFile, PublicGameMessageText, PublicProgress);
+            UpdateHomeInformation();
+        }
+        catch (Exception ex)
+        {
+            PublicGameMessageText.Text = "Installation fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            await CheckPublicGameAsync();
+        }
+    }
+
+    private async Task<GitHubRelease[]?> GetGameReleasesAsync()
     {
         string url = $"https://api.github.com/repos/{GitHubOwner}/{GitHubRepo}/releases?per_page=50";
         using HttpResponseMessage response = await Http.GetAsync(url);
         response.EnsureSuccessStatusCode();
         string json = await response.Content.ReadAsStringAsync();
-        var releases = JsonSerializer.Deserialize<GitHubRelease[]>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        return releases?.Where(r => !r.Draft && r.Assets.Any(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase)))
+        return JsonSerializer.Deserialize<GitHubRelease[]>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    }
+
+    private async Task<GitHubRelease?> GetLatestBetaGameReleaseAsync()
+    {
+        var releases = await GetGameReleasesAsync();
+        return releases?.Where(r => !r.Draft && !IsPublicGameRelease(r) && r.Assets.Any(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase)))
                         .OrderByDescending(r => ParseVersion(r.TagName)).FirstOrDefault();
     }
 
-    private async Task DownloadFileWithClientAsync(HttpClient client, string? url, string destination)
+    private async Task<GitHubRelease?> GetLatestPublicGameReleaseAsync()
+    {
+        var releases = await GetGameReleasesAsync();
+        return releases?.Where(r => !r.Draft && IsPublicGameRelease(r))
+                        .OrderByDescending(r => r.PublishedAt)
+                        .FirstOrDefault();
+    }
+
+    private static bool IsPublicGameRelease(GitHubRelease release) =>
+        (release.Name?.StartsWith("Öffentliches Game", StringComparison.OrdinalIgnoreCase) ?? false) ||
+        string.Equals(release.TagName, "V1", StringComparison.OrdinalIgnoreCase);
+
+    private async Task DownloadAndInstallReleaseAsync(GitHubRelease release, string installDirectory, string versionFile, TextBlock statusText, ProgressBar progress)
+    {
+        GitHubAsset? asset = release.Assets.FirstOrDefault(a => string.Equals(a.Name, "game.zip", StringComparison.OrdinalIgnoreCase));
+        if (asset == null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            throw new InvalidOperationException("game.zip fehlt im GitHub-Release.");
+
+        string tempZip = Path.Combine(Path.GetTempPath(), $"RFG_game_{Guid.NewGuid():N}.zip");
+        try
+        {
+            progress.Value = 0;
+            statusText.Text = "Lade Spiel herunter …";
+            using (HttpClient client = new())
+                await DownloadFileWithClientAsync(client, asset.BrowserDownloadUrl, tempZip, progress);
+
+            statusText.Text = "Installiere Spiel …";
+            InstallZip(tempZip, installDirectory);
+            File.WriteAllText(versionFile, NormalizeVersion(release.TagName));
+            statusText.Text = $"Version {NormalizeVersion(release.TagName)} erfolgreich installiert.";
+        }
+        finally
+        {
+            if (File.Exists(tempZip)) File.Delete(tempZip);
+        }
+    }
+
+    private async Task DownloadFileWithClientAsync(HttpClient client, string? url, string destination, ProgressBar progress)
     {
         if (string.IsNullOrWhiteSpace(url)) return;
         using HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
@@ -877,18 +1077,18 @@ public partial class MainWindow : Window
         {
             await output.WriteAsync(buffer, 0, bytesRead);
             totalRead += bytesRead;
-            if (totalBytes.HasValue && totalBytes.Value > 0) Progress.Value = Math.Min(100, totalRead * 100.0 / totalBytes.Value);
+            if (totalBytes.HasValue && totalBytes.Value > 0) progress.Value = Math.Min(100, totalRead * 100.0 / totalBytes.Value);
         }
     }
 
-    private void InstallZip(string zipFile)
+    private void InstallZip(string zipFile, string installDirectory)
     {
-        Directory.CreateDirectory(GameDirectory);
+        Directory.CreateDirectory(installDirectory);
         using ZipArchive archive = ZipFile.OpenRead(zipFile);
-        string destinationRoot = Path.GetFullPath(GameDirectory) + Path.DirectorySeparatorChar;
+        string destinationRoot = Path.GetFullPath(installDirectory) + Path.DirectorySeparatorChar;
         foreach (ZipArchiveEntry entry in archive.Entries)
         {
-            string destinationPath = Path.GetFullPath(Path.Combine(GameDirectory, entry.FullName));
+            string destinationPath = Path.GetFullPath(Path.Combine(installDirectory, entry.FullName));
             if (!destinationPath.StartsWith(destinationRoot, StringComparison.OrdinalIgnoreCase)) continue;
             if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(destinationPath); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
@@ -1277,8 +1477,14 @@ public partial class MainWindow : Window
 
     private sealed class GitHubRelease
     {
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
         [JsonPropertyName("tag_name")]
         public string? TagName { get; set; }
+
+        [JsonPropertyName("published_at")]
+        public string? PublishedAt { get; set; }
 
         [JsonPropertyName("body")]
         public string? Body { get; set; }

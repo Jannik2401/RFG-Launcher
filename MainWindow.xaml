@@ -213,7 +213,7 @@
                     <!-- Navigation -->
                     <StackPanel Grid.Row="2" VerticalAlignment="Top">
 
-                        <Button x:Name="NavHomeButton" AutomationProperties.Name="Home" Style="{StaticResource NavButton}" Click="HomeButton_Click" Margin="0,0,0,4">
+                        <Button x:Name="NavHomeButton" AutomationProperties.Name="Game" Style="{StaticResource NavButton}" Click="HomeButton_Click" Margin="0,0,0,4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -223,11 +223,11 @@
                                 <Border x:Name="NavHomeIndicator" Grid.Column="0" Width="3" Height="20" CornerRadius="2"
                                         Background="{StaticResource AccentGradient}" Opacity="0" Margin="0,0,13,0" VerticalAlignment="Center" />
                                 <Path Grid.Column="1" Style="{StaticResource NavIcon}" Data="M2.2,7.3 L8,2.2 L13.8,7.3 L13.8,13.8 L2.2,13.8 Z M6.5,13.8 L6.5,9.4 L9.5,9.4 L9.5,13.8" />
-                                <TextBlock Grid.Column="2" Text="Home" Style="{StaticResource NavLabel}" Margin="12,0,0,0" />
+                                <TextBlock Grid.Column="2" Text="Game" Style="{StaticResource NavLabel}" Margin="12,0,0,0" />
                             </Grid>
                         </Button>
 
-                        <Button x:Name="NavUpdatesButton" AutomationProperties.Name="Updates" Style="{StaticResource NavButton}" Click="UpdatesButton_Click" Margin="0,0,0,4">
+                        <Button x:Name="NavUpdatesButton" AutomationProperties.Name="Beta" Style="{StaticResource NavButton}" Click="UpdatesButton_Click" Margin="0,0,0,4" Visibility="Collapsed">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -237,7 +237,7 @@
                                 <Border x:Name="NavUpdatesIndicator" Grid.Column="0" Width="3" Height="20" CornerRadius="2"
                                         Background="{StaticResource AccentGradient}" Opacity="0" Margin="0,0,13,0" VerticalAlignment="Center" />
                                 <Path Grid.Column="1" Style="{StaticResource NavIcon}" Data="M8,2.2 L8,10.2 M4.7,7.1 L8,10.5 L11.3,7.1 M2.6,11.6 L2.6,14 L13.4,14 L13.4,11.6" />
-                                <TextBlock Grid.Column="2" Text="Updates" Style="{StaticResource NavLabel}" Margin="12,0,0,0" />
+                                <TextBlock Grid.Column="2" Text="Beta" Style="{StaticResource NavLabel}" Margin="12,0,0,0" />
                             </Grid>
                         </Button>
 
@@ -425,7 +425,7 @@
                                 </Image.RenderTransform>
                             </Image>
                             <TextBlock x:Name="HeroTitleText" Text="Realistic Funfair Games" Style="{StaticResource Text.Display}" Opacity="0" />
-                            <TextBlock x:Name="HeroSubtitleText" Text="Kirmes Beta Launcher  ·  Installation, Zugriff und Spielstart an einem Ort"
+                            <TextBlock x:Name="HeroSubtitleText" Text="Öffentliches Game für alle · Beta exklusiv mit freigeschaltetem Account"
                                        Style="{StaticResource Text.Body}" Margin="0,7,0,0" Opacity="0" />
                         </StackPanel>
 
@@ -461,30 +461,34 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border x:Name="StatTileBeta" Grid.Column="4" Style="{StaticResource Card}" Padding="16" Opacity="0">
+                                <Border x:Name="StatTilePublic" Grid.Column="4" Style="{StaticResource Card}" Padding="16" Opacity="0">
                                     <StackPanel>
                                         <Border Width="28" Height="28" CornerRadius="9" Background="{StaticResource GhostSurface}" HorizontalAlignment="Left">
                                             <Path Style="{StaticResource Icon}" Data="M8,1.8 L13.4,3.9 L13.4,8 C13.4,11.4 8,14.2 8,14.2 C8,14.2 2.6,11.4 2.6,8 L2.6,3.9 Z M5.9,8.1 L7.4,9.7 L10.3,6.5" Width="16" Height="16" />
                                         </Border>
-                                        <TextBlock Text="BETA-ZUGRIFF" Style="{StaticResource Text.StatLabel}" Margin="0,13,0,0" />
-                                        <TextBlock x:Name="HomeBetaAccessText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,4,0,0" />
+                                        <TextBlock Text="ÖFFENTLICHES GAME" Style="{StaticResource Text.StatLabel}" Margin="0,13,0,0" />
+                                        <TextBlock x:Name="PublicReleaseStatusText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
 
-                            <Button x:Name="StartButton" Style="{StaticResource PrimaryButton}" Click="StartButton_Click"
+                            <TextBlock x:Name="PublicGameMessageText" Text="Das öffentliche Spiel kann jeder herunterladen und spielen."
+                                       Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" TextAlignment="Center"
+                                       TextWrapping="Wrap" Margin="24,0,24,12" />
+                            <ProgressBar x:Name="PublicProgress" Style="{StaticResource ModernProgressBar}" Maximum="100" Value="0" Margin="0,0,0,10" />
+                            <Button x:Name="PublicDownloadButton" Style="{StaticResource PrimaryButton}" Click="PublicDownloadButton_Click"
+                                    Height="46" FontSize="13" IsEnabled="False" Margin="0,0,0,8" Opacity="0">
+                                <TextBlock Text="ÖFFENTLICHES GAME HERUNTERLADEN / AKTUALISIEREN" FontSize="13" FontWeight="Bold" />
+                            </Button>
+                            <Button x:Name="PublicStartButton" Style="{StaticResource QuietButton}" Click="PublicStartButton_Click"
                                     Height="54" FontSize="15" IsEnabled="False" Margin="0,22,0,0" Opacity="0"
-                                    ToolTip="Startet das installierte Spiel">
+                                    ToolTip="Startet das öffentliche Spiel">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M2,1 L16,8 L2,15 Z" Fill="#FFFFFF" Width="14" Height="14"
                                           Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="SPIEL STARTEN" FontSize="15" FontWeight="Bold" Margin="13,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="ÖFFENTLICHES GAME STARTEN" FontSize="15" FontWeight="Bold" Margin="13,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-
-                            <TextBlock Text="Der Start ist nur möglich, wenn das Spiel installiert ist und dein Account über Beta-Zugriff verfügt."
-                                       Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" TextAlignment="Center"
-                                       TextWrapping="Wrap" Margin="24,14,24,0" />
                         </StackPanel>
                     </Grid>
 
@@ -497,8 +501,8 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-                            <TextBlock Text="Updates &amp; News" Style="{StaticResource Text.H1}" />
-                            <TextBlock Text="Release herunterladen und den Spielstand aktuell halten."
+                            <TextBlock Text="Beta-Version" Style="{StaticResource Text.H1}" />
+                            <TextBlock Text="Nur sichtbar für eingeloggte Accounts mit Beta-Zugriff."
                                        Style="{StaticResource Text.Body}" Margin="0,6,0,0" />
                         </StackPanel>
 
@@ -534,9 +538,13 @@
                                 <ProgressBar x:Name="Progress" Grid.Row="3" Style="{StaticResource ModernProgressBar}"
                                              Maximum="100" Value="0" Margin="0,18,0,0" />
 
-                                <Button x:Name="UpdateButton" Grid.Row="4" Content="Spiel herunterladen / aktualisieren"
-                                        Style="{StaticResource PrimaryButton}" Click="UpdateButton_Click"
-                                        Margin="0,18,0,0" HorizontalAlignment="Left" MinWidth="300" />
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,18,0,0">
+                                    <Button x:Name="UpdateButton" Content="Beta herunterladen / aktualisieren"
+                                            Style="{StaticResource PrimaryButton}" Click="UpdateButton_Click"
+                                            HorizontalAlignment="Left" MinWidth="300" />
+                                    <Button x:Name="BetaStartButton" Content="Beta starten" Style="{StaticResource QuietButton}"
+                                            Click="StartButton_Click" Margin="12,0,0,0" MinWidth="150" IsEnabled="False" />
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </Grid>
@@ -550,7 +558,7 @@
 
                         <StackPanel Grid.Row="0" Margin="0,0,0,20">
                             <TextBlock Text="Account" Style="{StaticResource Text.H1}" />
-                            <TextBlock Text="Anmelden um Beta-Zugriff zu erhalten und das Spiel zu starten."
+                            <TextBlock Text="Melde dich an, um mit freigeschaltetem Beta-Zugriff die Beta-Kategorie zu nutzen."
                                        Style="{StaticResource Text.Body}" Margin="0,6,0,0" />
                         </StackPanel>
 
