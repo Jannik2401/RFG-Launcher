@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -29,6 +30,9 @@ public partial class MainWindow : Window
     private const string GameExeName = "kirmes.exe";
     private const string AccountServerUrl = "http://node1.waifly.com:25433";
     private const string GameLaunchToken = "--token=RFG_SECURE_LAUNCH_98765";
+    private const string PresentMonVersion = "2.6.0";
+    private const string PresentMonSha256 = "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af";
+    private FpsOverlayWindow? _fpsOverlay;
 
     private static readonly string[] ProtectedAdminUsernames = { "admin" };
 
@@ -211,6 +215,7 @@ public partial class MainWindow : Window
         PerformanceTimer?.Stop();
         StatusCheckTimer?.Stop();
         PublicAccessTimer?.Stop();
+        _fpsOverlay?.Close();
         Http.Dispose();
     }
 
@@ -844,13 +849,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = gameExe,
-                Arguments = GameLaunchToken,
-                WorkingDirectory = Path.GetDirectoryName(gameExe) ?? GameDirectory,
-                UseShellExecute = true
-            });
+            await StartGameWithFpsOverlayAsync(gameExe, GameDirectory);
         }
         catch (Exception ex)
         {
@@ -907,18 +906,79 @@ public partial class MainWindow : Window
             }
 
             WriteGameIdentity(PublicGameDirectory);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = gameExe,
-                Arguments = GameLaunchToken,
-                WorkingDirectory = Path.GetDirectoryName(gameExe) ?? PublicGameDirectory,
-                UseShellExecute = true
-            });
+            await StartGameWithFpsOverlayAsync(gameExe, PublicGameDirectory);
         }
         catch (Exception ex)
         {
             MessageBox.Show("Fehler beim Starten des öffentlichen Spiels: " + ex.Message, "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private async Task StartGameWithFpsOverlayAsync(string gameExe, string gameDirectory)
+    {
+        Process game = Process.Start(new ProcessStartInfo
+        {
+            FileName = gameExe,
+            Arguments = GameLaunchToken,
+            WorkingDirectory = Path.GetDirectoryName(gameExe) ?? gameDirectory,
+            UseShellExecute = true
+        }) ?? throw new InvalidOperationException("Das Spiel konnte nicht gestartet werden.");
+
+        try
+        {
+            string presentMonPath = await EnsurePresentMonAsync();
+            Process? capture = Process.Start(new ProcessStartInfo
+            {
+                FileName = presentMonPath,
+                ArgumentList = { "--process_id", game.Id.ToString(), "--output_stdout", "--no_console_stats" },
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            if (capture == null) throw new InvalidOperationException("PresentMon konnte nicht gestartet werden.");
+
+            _fpsOverlay?.Close();
+            _fpsOverlay = new FpsOverlayWindow(game, capture);
+            _fpsOverlay.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Das Spiel wurde gestartet, aber die FPS-Anzeige konnte nicht aktiviert werden. " + ex.Message,
+                "FPS-Anzeige nicht verfügbar", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private async Task<string> EnsurePresentMonAsync()
+    {
+        string toolsDirectory = Path.Combine(LauncherDataDirectory, "Tools");
+        string executablePath = Path.Combine(toolsDirectory, $"PresentMon-{PresentMonVersion}-x64.exe");
+        if (File.Exists(executablePath))
+        {
+            if (await HasValidPresentMonHashAsync(executablePath)) return executablePath;
+            File.Delete(executablePath);
+        }
+
+        Directory.CreateDirectory(toolsDirectory);
+        string temporaryPath = executablePath + ".download";
+        string downloadUrl = $"https://github.com/GameTechDev/PresentMon/releases/download/v{PresentMonVersion}/PresentMon-{PresentMonVersion}-x64.exe";
+        using HttpResponseMessage response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        await using (FileStream output = File.Create(temporaryPath))
+            await response.Content.CopyToAsync(output);
+        if (!await HasValidPresentMonHashAsync(temporaryPath))
+        {
+            File.Delete(temporaryPath);
+            throw new InvalidDataException("Die Prüfsumme des FPS-Messprogramms stimmt nicht.");
+        }
+        File.Move(temporaryPath, executablePath, true);
+        return executablePath;
+    }
+
+    private static async Task<bool> HasValidPresentMonHashAsync(string path)
+    {
+        byte[] fileHash = SHA256.HashData(await File.ReadAllBytesAsync(path));
+        return Convert.ToHexString(fileHash).Equals(PresentMonSha256, StringComparison.OrdinalIgnoreCase);
     }
 
     private async void UpdateButton_Click(object sender, RoutedEventArgs e)
