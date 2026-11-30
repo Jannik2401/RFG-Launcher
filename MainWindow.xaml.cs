@@ -72,6 +72,7 @@ public partial class MainWindow : Window
     private bool HasBetaAccess;
     private bool _publicAccessPolicyKnown;
     private bool _publicAccessLocked;
+    private bool _publicBetaAccessLocked;
     private bool _publicReleaseAvailable;
     private string _publicReleaseStatus = "PRÜFE...";
     private string _publicReleaseMessage = "Das öffentliche Spiel kann jeder herunterladen und spielen.";
@@ -716,7 +717,10 @@ public partial class MainWindow : Window
         }
 
         bool hasAccount = !string.IsNullOrWhiteSpace(LoggedInUsername);
-        bool publicGameAllowed = _publicAccessPolicyKnown && (!_publicAccessLocked || hasAccount);
+        bool isAdmin = string.Equals(LoggedInRole, "admin", StringComparison.OrdinalIgnoreCase);
+        bool publicGameAllowed = _publicAccessPolicyKnown
+            && (!_publicAccessLocked || hasAccount)
+            && (!_publicBetaAccessLocked || (hasAccount && (!HasBetaAccess || isAdmin)));
         PublicStartButton.IsEnabled = IsPublicGameInstalled() && publicGameAllowed;
         PublicDownloadButton.IsEnabled = _publicReleaseAvailable && publicGameAllowed;
         if (!_publicAccessPolicyKnown)
@@ -724,12 +728,32 @@ public partial class MainWindow : Window
             PublicReleaseStatusText.Text = "SERVER OFFLINE";
             PublicGameMessageText.Text = "Der Zugriffsstatus konnte nicht geladen werden. Bitte Serververbindung prüfen.";
         }
+        else if ((_publicAccessLocked || _publicBetaAccessLocked) && !hasAccount)
+        {
+            PublicReleaseStatusText.Text = "KONTO ERFORDERLICH";
+            PublicGameMessageText.Text = _publicBetaAccessLocked
+                ? "Beta-Sperre aktiv: Bitte anmelden. Beta-Tester sind gesperrt; Admins behalten Zugriff."
+                : "Der Zugang für Gäste ist gesperrt. Bitte anmelden, um öffentliche Versionen zu nutzen.";
+        }
+        else if (_publicBetaAccessLocked && HasBetaAccess && !isAdmin)
+        {
+            PublicReleaseStatusText.Text = "BETA-TESTER GESPERRT";
+            PublicGameMessageText.Text = "Beta-Tester dürfen das öffentliche Game derzeit nicht nutzen."
+                + (_publicAccessLocked ? " Der Gästezugang ist ebenfalls gesperrt." : string.Empty);
+        }
         else if (_publicAccessLocked)
         {
-            PublicReleaseStatusText.Text = hasAccount ? "ACCOUNT ERKANNT" : "KONTO ERFORDERLICH";
-            PublicGameMessageText.Text = hasAccount
-                ? "Der Zugang für Gäste ist gesperrt. Dein Account kann das öffentliche Game nutzen."
-                : "Der Zugang für Gäste ist gesperrt. Bitte anmelden, um öffentliche Versionen zu nutzen.";
+            PublicReleaseStatusText.Text = isAdmin ? "ADMIN-ZUGRIFF" : "ACCOUNT ERKANNT";
+            PublicGameMessageText.Text = isAdmin
+                ? "Gäste sind gesperrt; Admins behalten Zugriff auf das öffentliche Game."
+                : "Der Zugang für Gäste ist gesperrt. Dein Account kann das öffentliche Game nutzen.";
+        }
+        else if (_publicBetaAccessLocked)
+        {
+            PublicReleaseStatusText.Text = isAdmin ? "ADMIN-ZUGRIFF" : "ACCOUNT ERKANNT";
+            PublicGameMessageText.Text = isAdmin
+                ? "Beta-Tester sind gesperrt; Admins behalten Zugriff auf das öffentliche Game."
+                : "Beta-Tester sind gesperrt. Dein Account kann das öffentliche Game nutzen.";
         }
         else
         {
@@ -1140,8 +1164,11 @@ public partial class MainWindow : Window
             PublicAccessResponse? policy = await response.Content.ReadFromJsonAsync<PublicAccessResponse>();
             if (policy == null || !policy.Success) throw new InvalidOperationException("Server hat keine Zugriffseinstellung geliefert.");
 
-            bool stateChanged = !_publicAccessPolicyKnown || _publicAccessLocked != policy.Locked;
+            bool stateChanged = !_publicAccessPolicyKnown
+                || _publicAccessLocked != policy.Locked
+                || _publicBetaAccessLocked != policy.BetaTestersBlocked;
             _publicAccessLocked = policy.Locked;
+            _publicBetaAccessLocked = policy.BetaTestersBlocked;
             _publicAccessPolicyKnown = true;
             if (stateChanged) UpdateHomeInformation();
             return true;
@@ -1167,11 +1194,14 @@ public partial class MainWindow : Window
             return false;
         }
 
-        if (!_publicAccessLocked) return true;
+        bool accountRequired = _publicAccessLocked || _publicBetaAccessLocked;
+        if (!accountRequired) return true;
 
         if (string.IsNullOrWhiteSpace(LoggedInUsername) || string.IsNullOrWhiteSpace(LoggedInPassword))
         {
-            PublicGameMessageText.Text = "Gästezugriff ist gesperrt. Bitte mit einem Account anmelden.";
+            PublicGameMessageText.Text = _publicBetaAccessLocked
+                ? "Bitte anmelden, um den Zugriff zu prüfen. Beta-Tester sind gesperrt; Admins behalten Zugriff."
+                : "Gästezugriff ist gesperrt. Bitte mit einem Account anmelden.";
             ShowPage(AccountPage);
             return false;
         }
@@ -1182,7 +1212,16 @@ public partial class MainWindow : Window
             using HttpResponseMessage response = await client.PostAsJsonAsync(
                 $"{AccountServerUrl}/api/login", new { username = LoggedInUsername, password = LoggedInPassword });
             AccountResponse? result = await response.Content.ReadFromJsonAsync<AccountResponse>();
-            if (response.IsSuccessStatusCode && result?.Success == true) return true;
+            if (response.IsSuccessStatusCode && result?.Success == true)
+            {
+                bool isAdmin = string.Equals(result.Role, "admin", StringComparison.OrdinalIgnoreCase);
+                if (_publicBetaAccessLocked && result.HasBetaAccess && !isAdmin)
+                {
+                    PublicGameMessageText.Text = "Beta-Tester dürfen das öffentliche Game derzeit nicht nutzen.";
+                    return false;
+                }
+                return true;
+            }
 
             PublicGameMessageText.Text = result?.Message ?? "Bitte mit einem gültigen Account anmelden.";
             return false;
@@ -1197,26 +1236,41 @@ public partial class MainWindow : Window
     private async Task LoadPublicAccessStateAsync()
     {
         AdminPublicAccessButton.IsEnabled = false;
+        AdminPublicBetaAccessButton.IsEnabled = false;
         try
         {
             if (await RefreshPublicAccessPolicyAsync())
             {
-                AdminPublicAccessStatusText.Text = _publicAccessLocked
-                    ? "Gäste sind gesperrt; ein gültiger Account ist erforderlich."
-                    : "Öffentliche Versionen sind ohne Account spielbar.";
-                AdminPublicAccessButton.Content = _publicAccessLocked
-                    ? "Gästezugriff freigeben"
-                    : "Gästezugriff sperren";
+                UpdateAdminPublicAccessControls();
             }
             else
             {
                 AdminPublicAccessStatusText.Text = "Serverstatus konnte nicht geladen werden.";
+                AdminPublicBetaAccessStatusText.Text = "Serverstatus konnte nicht geladen werden.";
             }
         }
         finally
         {
             AdminPublicAccessButton.IsEnabled = true;
+            AdminPublicBetaAccessButton.IsEnabled = true;
         }
+    }
+
+    private void UpdateAdminPublicAccessControls()
+    {
+        AdminPublicAccessStatusText.Text = _publicAccessLocked
+            ? "Gäste sind gesperrt; ein gültiger Account ist erforderlich."
+            : "Öffentliche Versionen sind ohne Account spielbar.";
+        AdminPublicAccessButton.Content = _publicAccessLocked
+            ? "Gästezugriff freigeben"
+            : "Gästezugriff sperren";
+
+        AdminPublicBetaAccessStatusText.Text = _publicBetaAccessLocked
+            ? "Beta-Tester gesperrt; normale Accounts und Admins dürfen spielen. Anmeldung erforderlich."
+            : "Beta-Tester dürfen das öffentliche Game ebenfalls nutzen.";
+        AdminPublicBetaAccessButton.Content = _publicBetaAccessLocked
+            ? "Beta-Tester freigeben"
+            : "Beta-Tester sperren";
     }
 
     private async void AdminTogglePublicAccess_Click(object sender, RoutedEventArgs e)
@@ -1227,6 +1281,7 @@ public partial class MainWindow : Window
         if (_isTogglingPublicAccess) return;
         _isTogglingPublicAccess = true;
         AdminPublicAccessButton.IsEnabled = false;
+        AdminPublicBetaAccessButton.IsEnabled = false;
         try
         {
             using HttpClient client = CreateAdminClient();
@@ -1239,13 +1294,9 @@ public partial class MainWindow : Window
             }
 
             _publicAccessLocked = result.Locked;
+            _publicBetaAccessLocked = result.BetaTestersBlocked;
             _publicAccessPolicyKnown = true;
-            AdminPublicAccessStatusText.Text = _publicAccessLocked
-                ? "Gäste sind gesperrt; ein gültiger Account ist erforderlich."
-                : "Öffentliche Versionen sind ohne Account spielbar.";
-            AdminPublicAccessButton.Content = _publicAccessLocked
-                ? "Gästezugriff freigeben"
-                : "Gästezugriff sperren";
+            UpdateAdminPublicAccessControls();
             AdminActionStatus.Text = result.Message ?? "Zugriffseinstellung aktualisiert.";
             UpdateHomeInformation();
         }
@@ -1257,6 +1308,47 @@ public partial class MainWindow : Window
         {
             _isTogglingPublicAccess = false;
             AdminPublicAccessButton.IsEnabled = true;
+            AdminPublicBetaAccessButton.IsEnabled = true;
+        }
+    }
+
+    private async void AdminToggleBetaPublicAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (_publicAccessRefreshTask is { IsCompleted: false } refreshTask)
+            await refreshTask;
+
+        if (_isTogglingPublicAccess) return;
+        _isTogglingPublicAccess = true;
+        AdminPublicAccessButton.IsEnabled = false;
+        AdminPublicBetaAccessButton.IsEnabled = false;
+        try
+        {
+            using HttpClient client = CreateAdminClient();
+            using HttpResponseMessage response = await client.PostAsync(
+                $"{AccountServerUrl}/api/admin/toggle-beta-public-access", content: null);
+            PublicAccessResponse? result = await response.Content.ReadFromJsonAsync<PublicAccessResponse>();
+            if (!response.IsSuccessStatusCode || result?.Success != true)
+            {
+                AdminActionStatus.Text = result?.Message ?? $"Server-Fehler: {(int)response.StatusCode} {response.ReasonPhrase}";
+                return;
+            }
+
+            _publicAccessLocked = result.Locked;
+            _publicBetaAccessLocked = result.BetaTestersBlocked;
+            _publicAccessPolicyKnown = true;
+            UpdateAdminPublicAccessControls();
+            AdminActionStatus.Text = result.Message ?? "Beta-Zugriff aktualisiert.";
+            UpdateHomeInformation();
+        }
+        catch (Exception ex)
+        {
+            AdminActionStatus.Text = "Beta-Zugriff fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _isTogglingPublicAccess = false;
+            AdminPublicAccessButton.IsEnabled = true;
+            AdminPublicBetaAccessButton.IsEnabled = true;
         }
     }
 
@@ -1793,6 +1885,9 @@ public partial class MainWindow : Window
 
         [JsonPropertyName("locked")]
         public bool Locked { get; set; }
+
+        [JsonPropertyName("betaTestersBlocked")]
+        public bool BetaTestersBlocked { get; set; }
 
         [JsonPropertyName("message")]
         public string? Message { get; set; }

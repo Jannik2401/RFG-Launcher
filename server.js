@@ -57,13 +57,24 @@ function writeGameInfo(info) {
     fs.writeFileSync(GAME_INFO_FILE, JSON.stringify(info, null, 2), 'utf8');
 }
 
-function readPublicAccessLocked() {
-    const state = parseJsonFile(PUBLIC_ACCESS_FILE, { locked: false });
-    return !!(state && state.locked);
+function readPublicAccessPolicy() {
+    const state = parseJsonFile(PUBLIC_ACCESS_FILE, { locked: false, betaTestersBlocked: false });
+    return {
+        locked: !!(state && state.locked),
+        betaTestersBlocked: !!(state && state.betaTestersBlocked)
+    };
+}
+
+function writePublicAccessPolicy(policy) {
+    fs.writeFileSync(PUBLIC_ACCESS_FILE, JSON.stringify({
+        locked: !!policy.locked,
+        betaTestersBlocked: !!policy.betaTestersBlocked
+    }, null, 2), 'utf8');
 }
 
 function writePublicAccessLocked(locked) {
-    fs.writeFileSync(PUBLIC_ACCESS_FILE, JSON.stringify({ locked: !!locked }, null, 2), 'utf8');
+    const currentPolicy = readPublicAccessPolicy();
+    writePublicAccessPolicy({ ...currentPolicy, locked });
 }
 
 function readReports() {
@@ -205,7 +216,7 @@ if (!fs.existsSync(REPORTS_FILE)) {
 }
 
 if (!fs.existsSync(PUBLIC_ACCESS_FILE)) {
-    writePublicAccessLocked(false);
+    writePublicAccessPolicy({ locked: false, betaTestersBlocked: false });
 }
 
 function requireAdmin(req, res, next) {
@@ -256,7 +267,7 @@ app.get('/api/news/latest', (req, res) => {
 
 // Spiel-Versions- und GitHub-Download-Link-Endpunkt
 app.get('/api/game/public-access', (req, res) => {
-    res.json({ success: true, locked: readPublicAccessLocked() });
+    res.json({ success: true, ...readPublicAccessPolicy() });
 });
 
 app.get('/api/game/version', (req, res) => {
@@ -537,17 +548,36 @@ app.post('/api/admin/update-game-release', requireAdmin, (req, res) => {
 
 app.post('/api/admin/toggle-public-access', requireAdmin, (req, res) => {
     try {
-        const locked = !readPublicAccessLocked();
+        const policy = readPublicAccessPolicy();
+        const locked = !policy.locked;
         writePublicAccessLocked(locked);
         res.json({
             success: true,
             locked,
+            betaTestersBlocked: policy.betaTestersBlocked,
             message: locked
                 ? 'Öffentliche Versionen sind jetzt nur noch mit einem Account nutzbar.'
                 : 'Öffentliche Versionen sind wieder ohne Account nutzbar.'
         });
     } catch (e) {
         res.status(500).json({ success: false, message: 'Fehler beim Ändern der öffentlichen Zugriffssperre: ' + e.message });
+    }
+});
+
+app.post('/api/admin/toggle-beta-public-access', requireAdmin, (req, res) => {
+    try {
+        const policy = readPublicAccessPolicy();
+        policy.betaTestersBlocked = !policy.betaTestersBlocked;
+        writePublicAccessPolicy(policy);
+        res.json({
+            success: true,
+            ...policy,
+            message: policy.betaTestersBlocked
+                ? 'Beta-Tester sind für das öffentliche Game gesperrt. Normale Accounts und Admins behalten Zugriff.'
+                : 'Beta-Tester dürfen das öffentliche Game wieder nutzen.'
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'Fehler beim Ändern der Beta-Zugriffssperre: ' + e.message });
     }
 });
 
