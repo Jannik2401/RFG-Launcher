@@ -913,6 +913,35 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border Grid.Column="0" Width="38" Height="38" CornerRadius="12" Background="{StaticResource GhostSurface}" VerticalAlignment="Center">
+                                        <Path Style="{StaticResource Icon}" Data="M2.4,3.2 L13.6,3.2 L13.6,12.8 L2.4,12.8 Z M5,6 L11,6 M5,8 L11,8 M5,10 L9,10" Width="20" Height="20" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Startseite beim Start" Style="{StaticResource Text.H2}" />
+                                        <TextBlock x:Name="StartupPageStatusText" Text="Home wird beim Start geöffnet."
+                                                   Style="{StaticResource Text.Caption}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <ComboBox x:Name="StartupPageComboBox" Grid.Column="4" Style="{StaticResource ModernComboBox}"
+                                              Width="150" Height="40" SelectionChanged="StartupPageComboBox_SelectionChanged"
+                                              VerticalContentAlignment="Center">
+                                        <ComboBoxItem Content="Home" />
+                                        <ComboBoxItem Content="Beta" />
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Width="38" Height="38" CornerRadius="12" Background="{StaticResource GhostSurface}" VerticalAlignment="Center">
                                         <Path Style="{StaticResource Icon}" Data="M4.8,2.6 L11.2,2.6 L12.6,4 L12.6,13.4 L3.4,13.4 L3.4,3.6 L4.8,3.6 Z" Width="20" Height="20" />
                                     </Border>
 

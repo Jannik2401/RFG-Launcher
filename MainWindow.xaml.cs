@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private string VersionFile => Path.Combine(GameDirectory, "version.txt");
     private string DigestFile => Path.Combine(GameDirectory, "game.digest");
     private string PublicVersionFile => Path.Combine(PublicGameDirectory, "version.txt");
+    private string StartupPageFile => Path.Combine(LauncherDataDirectory, "startup-page.txt");
     private string SessionFile => Path.Combine(GameDirectory, "session.json");
     private const string GameIdentityFile = "rfg_identity.json";
 
@@ -82,6 +83,8 @@ public partial class MainWindow : Window
 
     private bool _inlinePasswordVisible;
     private string _inlineRawPassword = string.Empty;
+    private bool _isLoadingStartupPagePreference;
+    private bool _startOnBetaPage;
 
     public MainWindow()
     {
@@ -103,6 +106,7 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(GameDirectory);
             Directory.CreateDirectory(PublicGameDirectory);
 
+            LoadStartupPagePreference();
             ShowPage(HomePage);
             UpdateHomeInformation();
             StartPerformanceMonitor();
@@ -117,6 +121,7 @@ public partial class MainWindow : Window
             if (HasBetaAccess) await CheckForUpdatesAsync();
             await CheckPublicGameAsync();
             UpdateAccountUIVisibility();
+            ShowConfiguredStartupPage();
         }
         catch (Exception ex)
         {
@@ -670,6 +675,58 @@ public partial class MainWindow : Window
     }
     private void AccountButton_Click(object sender, RoutedEventArgs e) => ShowPage(AccountPage);
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => ShowPage(SettingsPage);
+
+    private void LoadStartupPagePreference()
+    {
+        _isLoadingStartupPagePreference = true;
+        try
+        {
+            _startOnBetaPage = File.Exists(StartupPageFile)
+                && string.Equals(File.ReadAllText(StartupPageFile).Trim(), "beta", StringComparison.OrdinalIgnoreCase);
+            StartupPageComboBox.SelectedIndex = _startOnBetaPage ? 1 : 0;
+            StartupPageStatusText.Text = _startOnBetaPage
+                ? "Die Beta-Seite wird beim Start geöffnet, wenn dein Account Beta-Zugriff hat."
+                : "Die Home-Seite wird beim Start geöffnet.";
+        }
+        catch
+        {
+            _startOnBetaPage = false;
+            StartupPageComboBox.SelectedIndex = 0;
+            StartupPageStatusText.Text = "Die Home-Seite wird beim Start geöffnet.";
+        }
+        finally
+        {
+            _isLoadingStartupPagePreference = false;
+        }
+    }
+
+    private void StartupPageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingStartupPagePreference || StartupPageComboBox.SelectedIndex < 0) return;
+
+        _startOnBetaPage = StartupPageComboBox.SelectedIndex == 1;
+        try
+        {
+            Directory.CreateDirectory(LauncherDataDirectory);
+            File.WriteAllText(StartupPageFile, _startOnBetaPage ? "beta" : "home");
+            StartupPageStatusText.Text = _startOnBetaPage
+                ? "Gespeichert. Beta wird beim Start mit Beta-Zugriff geöffnet."
+                : "Gespeichert. Home wird beim Start geöffnet.";
+        }
+        catch (Exception ex)
+        {
+            StartupPageStatusText.Text = "Einstellung konnte nicht gespeichert werden: " + ex.Message;
+        }
+    }
+
+    private void ShowConfiguredStartupPage()
+    {
+        if (_startOnBetaPage && CanAccessBeta)
+            ShowPage(UpdatesPage);
+        else
+            ShowPage(HomePage);
+    }
+
     private void AdminButton_Click(object sender, RoutedEventArgs e)
     {
         ShowPage(AdminPage);
