@@ -165,18 +165,31 @@ function isRateLimited(key) {
     return entry.count > REPORT_RATE_LIMIT_COUNT;
 }
 
-async function forwardReportToDiscord(content) {
+async function sendDiscordPayload(payload) {
     const url = process.env.DISCORD_WEBHOOK_URL;
     if (!url) return;
     try {
-        await fetch(url, {
+        const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content: content, allowed_mentions: { parse: [] } })
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(10000)
         });
+        if (!response.ok) console.error(`Discord-Webhook antwortete mit HTTP ${response.status}.`);
     } catch (e) {
         console.error('Discord-Weiterleitung fehlgeschlagen:', e.message);
     }
+}
+
+function notifyDiscordEvent(title, description) {
+    void sendDiscordPayload({
+        embeds: [{ title: title.slice(0, 256), description: description.slice(0, 4000), color: 5814783 }],
+        allowed_mentions: { parse: [] }
+    });
+}
+
+async function forwardReportToDiscord(content) {
+    await sendDiscordPayload({ content, allowed_mentions: { parse: [] } });
 }
 
 if (!fs.existsSync(NEWS_FILE)) {
@@ -269,6 +282,10 @@ app.post('/api/login', (req, res) => {
     if (!user.displayName) {
         user.displayName = user.username;
         writeUsers(users);
+    }
+
+    if (user.role !== 'admin' && user.hasBetaAccess) {
+        notifyDiscordEvent('Beta-Tester hat sich eingeloggt', `Benutzer: **${sanitizeName(user.username, 64)}**`);
     }
 
     res.json({
@@ -418,8 +435,13 @@ app.post('/api/admin/toggle-beta', requireAdmin, (req, res) => {
 
     if (!user) return res.status(404).json({ success: false, message: 'Benutzer nicht gefunden.' });
 
-    user.hasBetaAccess = !user.hasBetaAccess;
+    const hadBetaAccess = !!user.hasBetaAccess;
+    user.hasBetaAccess = !hadBetaAccess;
     writeUsers(users);
+    notifyDiscordEvent(
+        user.hasBetaAccess ? 'Beta-Zugang hinzugefügt' : 'Beta-Zugang entfernt',
+        `Admin: **${sanitizeName(req.adminUser.username, 64)}**\nBenutzer: **${sanitizeName(user.username, 64)}**`
+    );
     res.json({ success: true, message: 'Beta-Zugang aktualisiert.' });
 });
 
@@ -430,8 +452,12 @@ app.post('/api/admin/toggle-lock', requireAdmin, (req, res) => {
 
     if (!user) return res.status(404).json({ success: false, message: 'Benutzer nicht gefunden.' });
 
-    user.isLocked = !user.isLocked;
+    const wasLocked = !!user.isLocked;
+    user.isLocked = !wasLocked;
     writeUsers(users);
+    if (!wasLocked && user.isLocked) {
+        notifyDiscordEvent('Benutzer gesperrt', `Admin: **${sanitizeName(req.adminUser.username, 64)}**\nBenutzer: **${sanitizeName(user.username, 64)}**`);
+    }
     res.json({ success: true, message: 'Sperrstatus aktualisiert.' });
 });
 
@@ -445,8 +471,13 @@ app.post('/api/admin/set-lock', requireAdmin, (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'Benutzer nicht gefunden.' });
 
     // Ohne Angabe wird gesperrt, damit ein Report niemals versehentlich entsperrt.
+    const wasLocked = !!user.isLocked;
     user.isLocked = locked === undefined || locked === null ? true : !!locked;
     writeUsers(users);
+
+    if (!wasLocked && user.isLocked) {
+        notifyDiscordEvent('Benutzer gesperrt', `Admin: **${sanitizeName(req.adminUser.username, 64)}**\nBenutzer: **${sanitizeName(user.username, 64)}**`);
+    }
 
     res.json({
         success: true,

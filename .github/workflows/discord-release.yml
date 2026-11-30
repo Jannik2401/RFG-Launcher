@@ -1,0 +1,66 @@
+name: Discord - Neue Beta-Version
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Beta-Release an Discord melden
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_ASSETS: ${{ toJSON(github.event.release.assets) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+
+          webhook = os.environ.get("WEBHOOK_URL", "").strip()
+          if not webhook:
+              print("GitHub-Secret DISCORD_WEBHOOK_URL fehlt.", file=sys.stderr)
+              sys.exit(1)
+
+          tag = os.environ.get("RELEASE_TAG", "")
+          name = os.environ.get("RELEASE_NAME", "")
+          if tag.lower() == "v1" or name.lower().startswith("öffentliches game"):
+              print("Öffentliches Game: keine Beta-Benachrichtigung.")
+              sys.exit(0)
+
+          assets = json.loads(os.environ.get("RELEASE_ASSETS", "[]"))
+          if not any(asset.get("name", "").lower() == "game.zip" for asset in assets):
+              print("Release enthält keine game.zip; keine Beta-Benachrichtigung.")
+              sys.exit(0)
+
+          notes = os.environ.get("RELEASE_NOTES", "").strip() or "Keine Release-Notizen angegeben."
+          notes = notes[:3900]
+          release_url = os.environ.get("RELEASE_URL", "")
+          release_title = (name or tag)[:256]
+          message = {
+              "content": "🎡 **Eine neue Beta-Version ist verfügbar!**",
+              "embeds": [{
+                  "title": release_title,
+                  "url": release_url,
+                  "description": notes,
+                  "fields": [{"name": "Version", "value": tag or "unbekannt", "inline": True}],
+                  "color": 5814783
+              }],
+              "allowed_mentions": {"parse": []}
+          }
+
+          request = urllib.request.Request(
+              webhook,
+              data=json.dumps(message).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+          with urllib.request.urlopen(request, timeout=15) as response:
+              print("Discord-Webhook Status:", response.status)
+          PY

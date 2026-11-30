@@ -23,6 +23,15 @@ Beispiel:
 
 `https://deine-domain.de/kirmes/manifest.json`
 
+## Discord-Benachrichtigungen
+
+Lege im Discord-Kanal einen Webhook an und verwende dieselbe Webhook-URL an beiden Stellen:
+
+- Auf dem Account-Server als Umgebungsvariable `DISCORD_WEBHOOK_URL` setzen und den Server neu starten. Dann meldet der Server Beta-Tester-Logins, Änderungen am Beta-Zugang und neu gesperrte Accounts.
+- Im GitHub-Repository unter **Settings → Secrets and variables → Actions** ein Repository-Secret `DISCORD_WEBHOOK_URL` mit derselben URL anlegen. Der Workflow unter `.github/workflows/discord-release.yml` meldet veröffentlichte Beta-Releases mit einer `game.zip`.
+
+Die URL gehört in Secrets/Umgebungsvariablen, nicht in den Quellcode. Wenn der Server diese Variable schon für Report-Meldungen verwendet, muss dort nichts weiter geändert werden.
+
 ## 2. Update-Datei
 
 Die `manifest.json` sieht so aus:
