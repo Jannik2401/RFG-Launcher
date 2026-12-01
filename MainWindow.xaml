@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="RFG Beta Launcher"
+        Icon="pack://application:,,,/Assets/logo.ico"
         Height="720" Width="1080" MinHeight="600" MinWidth="940"
         WindowStyle="None"
         ResizeMode="CanResize"
@@ -34,6 +35,11 @@
                     <DoubleAnimation Storyboard.TargetName="Backdrop"
                                      Storyboard.TargetProperty="Opacity"
                                      From="0" To="1" Duration="0:0:0.7" BeginTime="0:0:0" />
+
+                    <DoubleAnimation Storyboard.TargetName="TitleAccentLine"
+                                     Storyboard.TargetProperty="Opacity"
+                                     From="0.45" To="1" Duration="0:0:2.4"
+                                     AutoReverse="True" RepeatBehavior="Forever" />
 
                     <DoubleAnimation Storyboard.TargetName="AuroraCyanMove" Storyboard.TargetProperty="X"
                                      From="0" To="150" Duration="0:0:17" BeginTime="0:0:0"
@@ -132,7 +138,9 @@
                 </Button>
             </StackPanel>
 
-            <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource BorderSoft}" />
+            <Border Height="2" VerticalAlignment="Bottom" Margin="14,0,14,0"
+                    Background="{StaticResource TitleEnergyGradient}"
+                    x:Name="TitleAccentLine" Opacity="0.72" />
         </Grid>
 
         <!-- ============================================================

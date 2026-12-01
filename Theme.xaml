@@ -17,9 +17,9 @@
     <SolidColorBrush x:Key="TextSecondary" Color="#A2B0C6" />
     <SolidColorBrush x:Key="TextMuted" Color="#6E7E97" />
 
-    <SolidColorBrush x:Key="Accent" Color="#38BDF8" />
-    <SolidColorBrush x:Key="AccentDeep" Color="#0EA5E9" />
-    <SolidColorBrush x:Key="Accent2" Color="#818CF8" />
+    <SolidColorBrush x:Key="Accent" Color="#FF6236" />
+    <SolidColorBrush x:Key="AccentDeep" Color="#E83A26" />
+    <SolidColorBrush x:Key="Accent2" Color="#368CFF" />
     <SolidColorBrush x:Key="Success" Color="#34D399" />
     <SolidColorBrush x:Key="Danger" Color="#FB7185" />
     <SolidColorBrush x:Key="Warning" Color="#FBBF24" />
@@ -34,8 +34,17 @@
          GRADIENTS
          ============================================================ -->
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#22D3EE" Offset="0" />
-        <GradientStop Color="#6366F1" Offset="1" />
+        <GradientStop Color="#F12835" Offset="0" />
+        <GradientStop Color="#FF5B25" Offset="0.52" />
+        <GradientStop Color="#FFC52E" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="TitleEnergyGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1D5EFF" Offset="0" />
+        <GradientStop Color="#28B8FF" Offset="0.28" />
+        <GradientStop Color="#F3F8FF" Offset="0.5" />
+        <GradientStop Color="#FF432D" Offset="0.72" />
+        <GradientStop Color="#FFC42C" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="WindowBackground" StartPoint="0,0" EndPoint="1,1">
@@ -94,27 +103,27 @@
          behind the cards, so text contrast is unaffected.
          ============================================================ -->
     <RadialGradientBrush x:Key="AuroraCyan">
-        <GradientStop Color="#7A22D3EE" Offset="0" />
-        <GradientStop Color="#3322D3EE" Offset="0.45" />
-        <GradientStop Color="#0022D3EE" Offset="1" />
+        <GradientStop Color="#A6329CFF" Offset="0" />
+        <GradientStop Color="#57329CFF" Offset="0.45" />
+        <GradientStop Color="#00329CFF" Offset="1" />
     </RadialGradientBrush>
 
     <RadialGradientBrush x:Key="AuroraViolet">
-        <GradientStop Color="#6E818CF8" Offset="0" />
-        <GradientStop Color="#2E818CF8" Offset="0.45" />
-        <GradientStop Color="#00818CF8" Offset="1" />
+        <GradientStop Color="#8A155CFF" Offset="0" />
+        <GradientStop Color="#43155CFF" Offset="0.45" />
+        <GradientStop Color="#00155CFF" Offset="1" />
     </RadialGradientBrush>
 
     <RadialGradientBrush x:Key="AuroraMagenta">
-        <GradientStop Color="#5CF472B6" Offset="0" />
-        <GradientStop Color="#26F472B6" Offset="0.45" />
-        <GradientStop Color="#00F472B6" Offset="1" />
+        <GradientStop Color="#88FF2445" Offset="0" />
+        <GradientStop Color="#40FF2445" Offset="0.45" />
+        <GradientStop Color="#00FF2445" Offset="1" />
     </RadialGradientBrush>
 
     <RadialGradientBrush x:Key="AuroraBlue">
-        <GradientStop Color="#5C38BDF8" Offset="0" />
-        <GradientStop Color="#2638BDF8" Offset="0.45" />
-        <GradientStop Color="#0038BDF8" Offset="1" />
+        <GradientStop Color="#8CFF761A" Offset="0" />
+        <GradientStop Color="#45FF761A" Offset="0.45" />
+        <GradientStop Color="#00FF761A" Offset="1" />
     </RadialGradientBrush>
 
     <!-- soft dark edge so the bright blobs never touch the content -->
