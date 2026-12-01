@@ -1,4 +1,4 @@
-name: Discord - Neue Beta-Version
+name: Discord - Neue Version
 
 on:
   release:
@@ -8,7 +8,7 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - name: Beta-Release an Discord melden
+      - name: Spiel- oder Launcher-Release an Discord melden
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -30,13 +30,20 @@ jobs:
 
           tag = os.environ.get("RELEASE_TAG", "")
           name = os.environ.get("RELEASE_NAME", "")
-          if tag.lower() == "v1" or name.lower().startswith("öffentliches game"):
-              print("Öffentliches Game: keine Beta-Benachrichtigung.")
-              sys.exit(0)
-
           assets = json.loads(os.environ.get("RELEASE_ASSETS", "[]"))
-          if not any(asset.get("name", "").lower() == "game.zip" for asset in assets):
-              print("Release enthält keine game.zip; keine Beta-Benachrichtigung.")
+          asset_names = {asset.get("name", "").lower() for asset in assets}
+
+          if "rfglauncher.exe" in asset_names:
+              headline = "🧭 **Ein neues Launcher-Update ist verfügbar!**"
+              release_kind = "Launcher"
+          elif "game.zip" in asset_names:
+              if tag.lower() == "v1" or name.lower().startswith("öffentliches game"):
+                  print("Öffentliches Game: keine Beta-Benachrichtigung.")
+                  sys.exit(0)
+              headline = "🎡 **Eine neue Beta-Version ist verfügbar!**"
+              release_kind = "Beta-Spiel"
+          else:
+              print("Release enthält weder RFGlauncher.exe noch game.zip; keine Nachricht.")
               sys.exit(0)
 
           notes = os.environ.get("RELEASE_NOTES", "").strip() or "Keine Release-Notizen angegeben."
@@ -44,12 +51,15 @@ jobs:
           release_url = os.environ.get("RELEASE_URL", "")
           release_title = (name or tag)[:256]
           message = {
-              "content": "🎡 **Eine neue Beta-Version ist verfügbar!**",
+              "content": headline,
               "embeds": [{
                   "title": release_title,
                   "url": release_url,
                   "description": notes,
-                  "fields": [{"name": "Version", "value": tag or "unbekannt", "inline": True}],
+                  "fields": [
+                      {"name": "Typ", "value": release_kind, "inline": True},
+                      {"name": "Version", "value": tag or "unbekannt", "inline": True}
+                  ],
                   "color": 5814783
               }],
               "allowed_mentions": {"parse": []}

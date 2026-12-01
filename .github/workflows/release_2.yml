@@ -83,6 +83,37 @@ jobs:
 
           gh release create "$tagName" "$exePath" --repo "${{ github.repository }}" --title "$releaseName" --notes "$notes"
 
+      - name: Launcher-Update an Discord melden
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RELEASE_VERSION: 1.0.${{ github.run_number }}
+          RELEASE_URL: https://github.com/${{ github.repository }}/releases/tag/latest
+        shell: pwsh
+        run: |
+          if (-not $env:DISCORD_WEBHOOK_URL) {
+              Write-Warning "DISCORD_WEBHOOK_URL fehlt als Repository-Secret; keine Discord-Nachricht gesendet."
+              exit 0
+          }
+
+          $payload = @{
+              content = "🧭 **Ein neues Launcher-Update ist verfügbar!**"
+              embeds = @(@{
+                  title = "RFG Launcher Version $env:RELEASE_VERSION"
+                  url = $env:RELEASE_URL
+                  description = "Das Launcher-Update wurde veröffentlicht und kann über den Launcher installiert werden."
+                  color = 5814783
+              })
+              allowed_mentions = @{ parse = @() }
+          } | ConvertTo-Json -Depth 5 -Compress
+
+          try {
+              Invoke-RestMethod -Uri $env:DISCORD_WEBHOOK_URL -Method Post -ContentType "application/json" -Body $payload | Out-Null
+              Write-Host "Launcher-Update wurde an Discord gemeldet."
+          }
+          catch {
+              Write-Warning "Discord-Benachrichtigung für das Launcher-Update konnte nicht gesendet werden. Bitte DISCORD_WEBHOOK_URL als Repository-Secret prüfen."
+          }
+
       - name: version.json automatisch aktualisieren & pushen
         shell: pwsh
         run: |
