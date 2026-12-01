@@ -295,9 +295,10 @@ app.post('/api/login', (req, res) => {
         writeUsers(users);
     }
 
-    if (user.role !== 'admin' && user.hasBetaAccess) {
-        notifyDiscordEvent('Beta-Tester hat sich eingeloggt', `Benutzer: **${sanitizeName(user.username, 64)}**`);
-    }
+    notifyDiscordEvent(
+        'Account-Login',
+        `Benutzer: **${sanitizeName(user.username, 64)}**\nRolle: **${user.role === 'admin' ? 'Admin' : (user.hasBetaAccess ? 'Beta-Tester' : 'Benutzer')}**`
+    );
 
     res.json({
         success: true,
