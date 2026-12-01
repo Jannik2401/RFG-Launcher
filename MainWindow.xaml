@@ -4,7 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="RFG Beta Launcher"
         Icon="pack://application:,,,/Assets/logo.ico"
-        Height="720" Width="1080" MinHeight="600" MinWidth="940"
+        Height="820" Width="1240" MinHeight="700" MinWidth="1080"
         WindowStyle="None"
         ResizeMode="CanResize"
         Background="{StaticResource WindowBackground}"
@@ -39,6 +39,10 @@
                     <DoubleAnimation Storyboard.TargetName="TitleAccentLine"
                                      Storyboard.TargetProperty="Opacity"
                                      From="0.45" To="1" Duration="0:0:2.4"
+                                     AutoReverse="True" RepeatBehavior="Forever" />
+                    <DoubleAnimation Storyboard.TargetName="HomeLiveDot"
+                                     Storyboard.TargetProperty="Opacity"
+                                     From="0.35" To="1" Duration="0:0:1.15"
                                      AutoReverse="True" RepeatBehavior="Forever" />
 
                     <DoubleAnimation Storyboard.TargetName="AuroraCyanMove" Storyboard.TargetProperty="X"
@@ -106,18 +110,19 @@
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <Image Source="pack://application:,,,/Assets/logo.png"
-                       Height="26" Stretch="Uniform" VerticalAlignment="Center"
+                       Height="31" Width="44" Stretch="Uniform" VerticalAlignment="Center"
                        AutomationProperties.Name="RFG Logo" />
-                <TextBlock Text="RFG" Margin="11,0,0,0" FontSize="14" FontWeight="Bold"
+                <TextBlock Text="RFG" Margin="9,0,0,0" FontSize="14" FontWeight="Bold"
                            Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
                 <Border Width="1" Height="14" Margin="9,0,9,0" Background="{StaticResource BorderStrong}" VerticalAlignment="Center" />
                 <TextBlock Text="Launcher" FontSize="14" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
             </StackPanel>
 
-            <TextBlock Grid.Column="1"
-                       Text="Kirmes  ·  Beta"
+                <TextBlock Grid.Column="1"
+                       Text="REALISTIC FUNFAIR GAMES"
                        FontSize="12.5"
-                       Foreground="{StaticResource TextMuted}"
+                       Foreground="{StaticResource TextSecondary}"
+                       FontWeight="SemiBold"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center" />
 
@@ -148,7 +153,7 @@
              ============================================================ -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="242" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -158,12 +163,21 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="3,0,0,17" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/Assets/logo.png" Width="42" Height="30" Stretch="Uniform" />
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="RFG" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock Text="GAME LAUNCHER" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
                     <!-- Account area -->
-                    <Grid Grid.Row="0">
+                    <Grid Grid.Row="1">
                         <!-- logged out -->
                         <Button x:Name="AccountMenuButton"
                                 Content="Anmelden"
@@ -216,10 +230,10 @@
                         </Border>
                     </Grid>
 
-                    <Separator Grid.Row="1" Style="{StaticResource ModernSeparator}" />
+                    <Separator Grid.Row="2" Style="{StaticResource ModernSeparator}" />
 
                     <!-- Navigation -->
-                    <StackPanel Grid.Row="2" VerticalAlignment="Top">
+                    <StackPanel Grid.Row="3" VerticalAlignment="Top">
 
                         <Button x:Name="NavHomeButton" AutomationProperties.Name="Game" Style="{StaticResource NavButton}" Click="HomeButton_Click" Margin="0,0,0,4">
                             <Grid>
@@ -321,7 +335,7 @@
                     </StackPanel>
 
                     <!-- Version / updater -->
-                    <Border Grid.Row="3" Style="{StaticResource Card.Sunken}" Padding="13">
+                    <Border Grid.Row="4" Style="{StaticResource Card.Sunken}" Padding="13">
                         <StackPanel>
                             <TextBlock x:Name="LauncherVersionText" Text="Version: 1.0.0"
                                        Style="{StaticResource Text.Caption}"
@@ -407,97 +421,126 @@
                     <Rectangle Fill="{StaticResource BackdropVignette}" />
                 </Grid>
 
-                <Grid Margin="36,28,36,28">
+                <Grid Margin="32,24,32,24">
 
                     <!-- ============ HOME ============ -->
                     <Grid x:Name="HomePage" Visibility="Collapsed">
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="1.15*" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
+                            <RowDefinition Height="1*" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Row="0" Margin="0,0,0,26">
-                            <Image x:Name="HeroLogoImage"
-                                   Source="pack://application:,,,/Assets/logo.png"
-                                   Height="92" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,20"
-                                   Opacity="0" RenderTransformOrigin="0.5,0.5"
-                                   AutomationProperties.Name="RFG Logo">
-                                <Image.Effect>
-                                    <DropShadowEffect Color="#22D3EE" BlurRadius="34" ShadowDepth="0" Opacity="0.45" />
-                                </Image.Effect>
-                                <Image.RenderTransform>
-                                    <TransformGroup>
-                                        <ScaleTransform x:Name="HeroLogoScale" ScaleX="0.86" ScaleY="0.86" />
-                                        <TranslateTransform x:Name="HeroLogoSlide" Y="46" />
-                                    </TransformGroup>
-                                </Image.RenderTransform>
-                            </Image>
-                            <TextBlock x:Name="HeroTitleText" Text="Realistic Funfair Games" Style="{StaticResource Text.Display}" Opacity="0" />
-                            <TextBlock x:Name="HeroSubtitleText" Text="Öffentliches Game für alle · Beta exklusiv mit freigeschaltetem Account"
-                                       Style="{StaticResource Text.Body}" Margin="0,7,0,0" Opacity="0" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="1" VerticalAlignment="Center" MaxWidth="620" HorizontalAlignment="Stretch">
-
-                            <!-- stat tiles -->
+                        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16" ClipToBounds="True">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="14" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="14" />
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="1.05*" />
+                                    <ColumnDefinition Width="0.95*" />
                                 </Grid.ColumnDefinitions>
-
-                                <Border x:Name="StatTileVersion" Grid.Column="0" Style="{StaticResource Card}" Padding="16" Opacity="0">
-                                    <StackPanel>
-                                        <Border Width="28" Height="28" CornerRadius="9" Background="{StaticResource GhostSurface}" HorizontalAlignment="Left">
-                                            <Path Style="{StaticResource Icon}" Data="M4.8,2.6 L11.2,2.6 L12.6,4 L12.6,13.4 L3.4,13.4 L3.4,3.6 L4.8,3.6 Z" Width="16" Height="16" />
-                                        </Border>
-                                        <TextBlock Text="SPIELVERSION" Style="{StaticResource Text.StatLabel}" Margin="0,13,0,0" />
-                                        <TextBlock x:Name="HomeVersionText" Text="Version wird geladen..." Style="{StaticResource Text.StatValue}" Margin="0,4,0,0" />
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" MaxWidth="440">
+                                    <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Background="#262A1B2A" BorderBrush="#70FF6236" Padding="12,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="HomeLiveDot" Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" />
+                                            <TextBlock Text="RFG  /  PUBLIC BUILD" Foreground="{StaticResource TextPrimary}" FontSize="10.5" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock x:Name="HeroTitleText" Text="Realistic Funfair Games" Style="{StaticResource Text.Display}" Opacity="0" Margin="0,19,0,0" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="HeroSubtitleText" Text="Dein Jahrmarkt wartet. Lade das öffentliche Spiel herunter und steig direkt ein."
+                                               Style="{StaticResource Text.Body}" Margin="0,10,0,0" Opacity="0" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,23,0,0">
+                                        <Border Width="7" Height="7" CornerRadius="4" Background="{StaticResource Accent}" VerticalAlignment="Center" />
+                                        <TextBlock Text="Öffentlich spielbar" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="8,0,14,0" VerticalAlignment="Center" />
+                                        <Border Width="7" Height="7" CornerRadius="4" Background="{StaticResource Accent2}" VerticalAlignment="Center" />
+                                        <TextBlock Text="Beta mit Account" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
-                                </Border>
-
-                                <Border x:Name="StatTileStatus" Grid.Column="2" Style="{StaticResource Card}" Padding="16" Opacity="0">
-                                    <StackPanel>
-                                        <Border Width="28" Height="28" CornerRadius="9" Background="{StaticResource GhostSurface}" HorizontalAlignment="Left">
-                                            <Path Style="{StaticResource Icon}" Data="M8,1.8 A6.2,6.2 0 1 1 8,14.2 A6.2,6.2 0 1 1 8,1.8 Z M5.2,8.1 L7.1,10 L10.9,6.1" Width="16" Height="16" />
-                                        </Border>
-                                        <TextBlock Text="SPIELSTATUS" Style="{StaticResource Text.StatLabel}" Margin="0,13,0,0" />
-                                        <TextBlock x:Name="HomeStatusText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,4,0,0" />
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="StatTilePublic" Grid.Column="4" Style="{StaticResource Card}" Padding="16" Opacity="0">
-                                    <StackPanel>
-                                        <Border Width="28" Height="28" CornerRadius="9" Background="{StaticResource GhostSurface}" HorizontalAlignment="Left">
-                                            <Path Style="{StaticResource Icon}" Data="M8,1.8 L13.4,3.9 L13.4,8 C13.4,11.4 8,14.2 8,14.2 C8,14.2 2.6,11.4 2.6,8 L2.6,3.9 Z M5.9,8.1 L7.4,9.7 L10.3,6.5" Width="16" Height="16" />
-                                        </Border>
-                                        <TextBlock Text="ÖFFENTLICHES GAME" Style="{StaticResource Text.StatLabel}" Margin="0,13,0,0" />
-                                        <TextBlock x:Name="PublicReleaseStatusText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,4,0,0" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-
-                            <TextBlock x:Name="PublicGameMessageText" Text="Das öffentliche Spiel kann jeder herunterladen und spielen."
-                                       Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" TextAlignment="Center"
-                                       TextWrapping="Wrap" Margin="24,0,24,12" />
-                            <ProgressBar x:Name="PublicProgress" Style="{StaticResource ModernProgressBar}" Maximum="100" Value="0" Margin="0,0,0,10" />
-                            <Button x:Name="PublicDownloadButton" Style="{StaticResource PrimaryButton}" Click="PublicDownloadButton_Click"
-                                    Height="46" FontSize="13" IsEnabled="False" Margin="0,0,0,8" Opacity="0">
-                                <TextBlock Text="ÖFFENTLICHES GAME HERUNTERLADEN / AKTUALISIEREN" FontSize="13" FontWeight="Bold" />
-                            </Button>
-                            <Button x:Name="PublicStartButton" Style="{StaticResource QuietButton}" Click="PublicStartButton_Click"
-                                    Height="54" FontSize="15" IsEnabled="False" Margin="0,22,0,0" Opacity="0"
-                                    ToolTip="Startet das öffentliche Spiel">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="M2,1 L16,8 L2,15 Z" Fill="#FFFFFF" Width="14" Height="14"
-                                          Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="ÖFFENTLICHES GAME STARTEN" FontSize="15" FontWeight="Bold" Margin="13,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Button>
-                        </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="360" Height="245">
+                                    <Ellipse Width="250" Height="220" Fill="{StaticResource GlowCyan}" Opacity="0.58" />
+                                    <Ellipse Width="220" Height="200" Fill="{StaticResource GlowViolet}" Opacity="0.44" />
+                                    <Image x:Name="HeroLogoImage" Source="pack://application:,,,/Assets/logo.png"
+                                           Width="340" Height="237" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Opacity="0" RenderTransformOrigin="0.5,0.5" AutomationProperties.Name="RFG Logo">
+                                        <Image.Effect>
+                                            <DropShadowEffect Color="#2E8CFF" BlurRadius="30" ShadowDepth="0" Opacity="0.48" />
+                                        </Image.Effect>
+                                        <Image.RenderTransform>
+                                            <TransformGroup>
+                                                <ScaleTransform x:Name="HeroLogoScale" ScaleX="0.86" ScaleY="0.86" />
+                                                <TranslateTransform x:Name="HeroLogoSlide" Y="46" />
+                                            </TransformGroup>
+                                        </Image.RenderTransform>
+                                    </Image>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="StatTileVersion" Grid.Column="0" Style="{StaticResource Card}" Padding="16,13" Opacity="0">
+                                <StackPanel>
+                                    <TextBlock Text="SPIELVERSION" Style="{StaticResource Text.StatLabel}" />
+                                    <TextBlock x:Name="HomeVersionText" Text="Version wird geladen..." Style="{StaticResource Text.StatValue}" Margin="0,7,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="StatTileStatus" Grid.Column="2" Style="{StaticResource Card}" Padding="16,13" Opacity="0">
+                                <StackPanel>
+                                    <TextBlock Text="SPIELSTATUS" Style="{StaticResource Text.StatLabel}" />
+                                    <TextBlock x:Name="HomeStatusText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,7,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="StatTilePublic" Grid.Column="4" Style="{StaticResource Card}" Padding="16,13" Opacity="0">
+                                <StackPanel>
+                                    <TextBlock Text="ÖFFENTLICHES GAME" Style="{StaticResource Text.StatLabel}" />
+                                    <TextBlock x:Name="PublicReleaseStatusText" Text="PRÜFE..." Style="{StaticResource Text.StatValue}" Margin="0,7,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,17">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="DEIN SPIEL" Style="{StaticResource Text.StatLabel}" />
+                                        <TextBlock Text="Öffentliche Version" Style="{StaticResource Text.H2}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="OHNE ACCOUNT" Style="{StaticResource Text.StatLabel}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PublicGameMessageText" Text="Das öffentliche Spiel kann jeder herunterladen und spielen."
+                                               Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <ProgressBar x:Name="PublicProgress" Style="{StaticResource ModernProgressBar}" Maximum="100" Value="0" />
+                                </StackPanel>
+                                <Grid Grid.Row="2" Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="PublicDownloadButton" Grid.Column="0" Style="{StaticResource SecondaryButton}" Click="PublicDownloadButton_Click"
+                                            Height="48" IsEnabled="False" Opacity="0" HorizontalContentAlignment="Center">
+                                        <TextBlock Text="HERUNTERLADEN / UPDATE" FontSize="12" FontWeight="Bold" />
+                                    </Button>
+                                    <Button x:Name="PublicStartButton" Grid.Column="2" Style="{StaticResource PrimaryButton}" Click="PublicStartButton_Click"
+                                            Height="48" IsEnabled="False" Opacity="0" ToolTip="Startet das öffentliche Spiel" HorizontalContentAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Path Data="M2,1 L16,8 L2,15 Z" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+                                            <TextBlock Text="SPIEL STARTEN" FontSize="13" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <!-- ============ UPDATES ============ -->
@@ -509,6 +552,12 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                            <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Padding="11,5" BorderBrush="#80368CFF" Background="#24234172" Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource Accent2}" VerticalAlignment="Center" />
+                                    <TextBlock Text="TEAM ACCESS  /  BETA" Foreground="{StaticResource Accent2}" FontSize="10" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
                             <TextBlock Text="Beta-Version" Style="{StaticResource Text.H1}" />
                             <TextBlock Text="Nur sichtbar für eingeloggte Accounts mit Beta-Zugriff."
                                        Style="{StaticResource Text.Body}" Margin="0,6,0,0" />

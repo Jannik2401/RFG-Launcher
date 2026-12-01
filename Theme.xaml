@@ -7,17 +7,17 @@
     <SolidColorBrush x:Key="Bg0" Color="#070C16" />
     <SolidColorBrush x:Key="Bg1" Color="#0A0F1B" />
     <SolidColorBrush x:Key="Bg2" Color="#0E1526" />
-    <SolidColorBrush x:Key="Surface" Color="#141D31" />
-    <SolidColorBrush x:Key="SurfaceAlt" Color="#19243C" />
-    <SolidColorBrush x:Key="Elevated" Color="#1E2A45" />
-    <SolidColorBrush x:Key="BorderSoft" Color="#223049" />
-    <SolidColorBrush x:Key="BorderStrong" Color="#2E3F60" />
+    <SolidColorBrush x:Key="Surface" Color="#131B2B" />
+    <SolidColorBrush x:Key="SurfaceAlt" Color="#172238" />
+    <SolidColorBrush x:Key="Elevated" Color="#1A263B" />
+    <SolidColorBrush x:Key="BorderSoft" Color="#2B3B57" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#405575" />
 
     <SolidColorBrush x:Key="TextPrimary" Color="#EDF2F9" />
     <SolidColorBrush x:Key="TextSecondary" Color="#A2B0C6" />
     <SolidColorBrush x:Key="TextMuted" Color="#6E7E97" />
 
-    <SolidColorBrush x:Key="Accent" Color="#FF6236" />
+    <SolidColorBrush x:Key="Accent" Color="#FF5B32" />
     <SolidColorBrush x:Key="AccentDeep" Color="#E83A26" />
     <SolidColorBrush x:Key="Accent2" Color="#368CFF" />
     <SolidColorBrush x:Key="Success" Color="#34D399" />
@@ -48,18 +48,26 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="WindowBackground" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0A0F1B" Offset="0" />
-        <GradientStop Color="#0E1626" Offset="1" />
+        <GradientStop Color="#070B13" Offset="0" />
+        <GradientStop Color="#10182A" Offset="0.55" />
+        <GradientStop Color="#090E18" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="CardSurface" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#E51B2940" Offset="0" />
+        <GradientStop Color="#E8121A2B" Offset="0.55" />
+        <GradientStop Color="#F20C1422" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ContentBackground" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0D1526" Offset="0" />
-        <GradientStop Color="#0A101D" Offset="1" />
+        <GradientStop Color="#0C1422" Offset="0" />
+        <GradientStop Color="#080D16" Offset="0.6" />
+        <GradientStop Color="#10182A" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="ChromeBackground" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#0A1120" Offset="0" />
-        <GradientStop Color="#070C16" Offset="1" />
+        <GradientStop Color="#111D31" Offset="0" />
+        <GradientStop Color="#080D16" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="DangerSurface" StartPoint="0,0" EndPoint="1,1">
@@ -136,14 +144,14 @@
          TYPOGRAPHY
          ============================================================ -->
     <Style x:Key="Text.Display" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontSize" Value="34" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
 
     <Style x:Key="Text.H1" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="21" />
+        <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
     </Style>
@@ -187,11 +195,11 @@
          CARD
          ============================================================ -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Surface}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderSoft}" />
+        <Setter Property="Background" Value="{StaticResource CardSurface}" />
+        <Setter Property="BorderBrush" Value="#503B5274" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="18" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="20" />
     </Style>
 
     <Style x:Key="Card.Flat" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -201,7 +209,7 @@
     <Style x:Key="Card.Sunken" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="Background" Value="{StaticResource InputBg}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderSoft}" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="13" />
         <Setter Property="Padding" Value="14" />
     </Style>
 
@@ -219,12 +227,12 @@
          BUTTONS
          ============================================================ -->
     <ControlTemplate x:Key="ModernButtonTemplate" TargetType="ButtonBase">
-        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+        <Grid x:Name="Root">
             <Border x:Name="Bd"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="10"
+                    CornerRadius="12"
                     SnapsToDevicePixels="True">
                 <ContentPresenter x:Name="Cp"
                                   Margin="{TemplateBinding Padding}"
@@ -234,20 +242,31 @@
                                   SnapsToDevicePixels="True" />
             </Border>
 
-            <Border x:Name="Hover" CornerRadius="10" Background="#FFFFFF" Opacity="0" />
-            <Border x:Name="Ring" CornerRadius="10" BorderBrush="{StaticResource Accent}" BorderThickness="1.5" Opacity="0" />
+            <Border x:Name="Hover" CornerRadius="12" Background="{StaticResource TitleEnergyGradient}" Opacity="0" />
+            <Border x:Name="Ring" CornerRadius="12" BorderBrush="{StaticResource Accent}" BorderThickness="1.5" Opacity="0" />
         </Grid>
         <ControlTemplate.Triggers>
+            <EventTrigger RoutedEvent="Mouse.MouseEnter">
+                <BeginStoryboard>
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                         To="0.12" Duration="0:0:0.16" />
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger>
+            <EventTrigger RoutedEvent="Mouse.MouseLeave">
+                <BeginStoryboard>
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                         To="0" Duration="0:0:0.16" />
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Hover" Property="Opacity" Value="0.09" />
+                <Setter TargetName="Ring" Property="Opacity" Value="0.42" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="Hover" Property="Opacity" Value="0.18" />
-                <Setter TargetName="Root" Property="RenderTransform">
-                    <Setter.Value>
-                        <ScaleTransform ScaleX="0.975" ScaleY="0.975" />
-                    </Setter.Value>
-                </Setter>
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="Ring" Property="Opacity" Value="1" />
@@ -322,13 +341,14 @@
 
     <!-- Nav item -->
     <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Height" Value="42" />
+        <Setter Property="Height" Value="46" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
         <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <!-- Window caption buttons -->

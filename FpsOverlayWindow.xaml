@@ -4,10 +4,10 @@
         Width="118" Height="42" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" Topmost="True" ShowInTaskbar="False"
         ResizeMode="NoResize" ShowActivated="False">
-    <Border Background="#D9161B22" BorderBrush="#667CFC03" BorderThickness="1" CornerRadius="8" Padding="10,5">
+    <Border Background="#E6111928" BorderBrush="#B83B8CFF" BorderThickness="1" CornerRadius="11" Padding="10,5">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="FPS" Foreground="#FFB6C2CF" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock x:Name="FpsText" Text="--" Foreground="White" FontSize="17" FontWeight="Bold" Margin="9,0,0,0" VerticalAlignment="Center" />
+            <TextBlock Text="FPS" Foreground="#FFBAC8DC" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock x:Name="FpsText" Text="--" Foreground="#FFFF7138" FontSize="17" FontWeight="Bold" Margin="9,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
     </Border>
 </Window>
