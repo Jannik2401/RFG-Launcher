@@ -295,10 +295,14 @@ app.post('/api/login', (req, res) => {
         writeUsers(users);
     }
 
-    notifyDiscordEvent(
-        'Account-Login',
-        `Benutzer: **${sanitizeName(user.username, 64)}**\nRolle: **${user.role === 'admin' ? 'Admin' : (user.hasBetaAccess ? 'Beta-Tester' : 'Benutzer')}**`
-    );
+    // Beim Launcher-Start wird eine gespeicherte Sitzung nur wiederhergestellt.
+    // Als Account-Login im Discord melden wir ausschließlich manuelle Logins.
+    if (req.body.autoLogin !== true) {
+        notifyDiscordEvent(
+            'Account-Login',
+            `Benutzer: **${sanitizeName(user.username, 64)}**\nRolle: **${user.role === 'admin' ? 'Admin' : (user.hasBetaAccess ? 'Beta-Tester' : 'Benutzer')}**`
+        );
+    }
 
     res.json({
         success: true,

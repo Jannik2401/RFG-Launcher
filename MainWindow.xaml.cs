@@ -1512,7 +1512,7 @@ public partial class MainWindow : Window
             if (session != null && !string.IsNullOrWhiteSpace(session.Username) && !string.IsNullOrWhiteSpace(session.Password))
             {
                 using HttpClient client = new();
-                var response = await client.PostAsJsonAsync($"{AccountServerUrl}/api/login", new { username = session.Username, password = session.Password });
+                var response = await client.PostAsJsonAsync($"{AccountServerUrl}/api/login", new { username = session.Username, password = session.Password, autoLogin = true });
                 var result = await response.Content.ReadFromJsonAsync<AccountResponse>();
 
                 if (result != null && result.Success)
