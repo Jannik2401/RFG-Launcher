@@ -243,6 +243,82 @@ function requireAdmin(req, res, next) {
     next();
 }
 
+
+// ==========================================
+// TEAM-PORTAL: sichere Browser-Sitzungen
+// ==========================================
+const TEAM_SESSION_COOKIE = 'rfg_team_session';
+const TEAM_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const teamSessions = new Map();
+
+function readCookie(req, name) {
+    const header = String(req.headers.cookie || '');
+    const part = header.split(';').map(v => v.trim()).find(v => v.startsWith(name + '='));
+    return part ? decodeURIComponent(part.slice(name.length + 1)) : '';
+}
+
+function createTeamSession(username) {
+    const id = crypto.randomBytes(32).toString('hex');
+    teamSessions.set(id, { username, expiresAt: Date.now() + TEAM_SESSION_TTL_MS });
+    if (teamSessions.size > 10000) {
+        const now = Date.now();
+        for (const [key, value] of teamSessions) {
+            if (value.expiresAt <= now) teamSessions.delete(key);
+        }
+        while (teamSessions.size > 10000) teamSessions.delete(teamSessions.keys().next().value);
+    }
+    return id;
+}
+
+function requireTeamAuth(req, res, next) {
+    const sessionId = readCookie(req, TEAM_SESSION_COOKIE);
+    const session = teamSessions.get(sessionId);
+    if (!session || session.expiresAt <= Date.now()) {
+        if (sessionId) teamSessions.delete(sessionId);
+        return res.status(401).json({ success: false, message: 'Bitte zuerst anmelden.' });
+    }
+    const user = readUsers().find(u => String(u.username || '').toLowerCase() === session.username.toLowerCase());
+    if (!user || user.isLocked) {
+        teamSessions.delete(sessionId);
+        res.setHeader('Set-Cookie', TEAM_SESSION_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+        return res.status(401).json({ success: false, message: 'Dein Account ist nicht verfügbar.' });
+    }
+    session.expiresAt = Date.now() + TEAM_SESSION_TTL_MS;
+    req.teamUser = user;
+    next();
+}
+
+
+// Team-Portal: dieselbe HTTPS-Adresse wie der Account-Server verwenden.
+app.get(['/team', '/team/'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'team', 'index.html'));
+});
+app.get('/team/style.css', (req, res) => {
+    res.sendFile(path.join(__dirname, 'team', 'style.css'));
+});
+app.get('/team/app.js', (req, res) => {
+    res.sendFile(path.join(__dirname, 'team', 'app.js'));
+});
+
+app.get('/api/team/session', requireTeamAuth, (req, res) => {
+    const user = req.teamUser;
+    res.json({
+        success: true,
+        username: user.username,
+        displayName: user.displayName || user.username,
+        role: user.role,
+        hasBetaAccess: !!user.hasBetaAccess,
+        mustChangePassword: !!user.mustChangePassword
+    });
+});
+
+app.post('/api/team/logout', requireTeamAuth, (req, res) => {
+    const sessionId = readCookie(req, TEAM_SESSION_COOKIE);
+    teamSessions.delete(sessionId);
+    res.setHeader('Set-Cookie', TEAM_SESSION_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+    res.json({ success: true });
+});
+
 app.get('/', (req, res) => {
     res.json({ success: true, message: 'RFG Account Server läuft!' });
 });
@@ -289,6 +365,10 @@ app.post('/api/login', (req, res) => {
 
     const hashedPassword = hashPassword(password, user.salt);
     if (user.passwordHash !== hashedPassword) return res.json({ success: false, message: 'Falsches Passwort.' });
+
+    // Browser-Login: HttpOnly-Cookie, kein Passwort oder Session-Token im JavaScript.
+    const sessionId = createTeamSession(user.username);
+    res.setHeader('Set-Cookie', TEAM_SESSION_COOKIE + '=' + encodeURIComponent(sessionId) + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200');
 
     if (!user.displayName) {
         user.displayName = user.username;
