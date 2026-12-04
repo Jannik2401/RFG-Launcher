@@ -1,0 +1,1 @@
+const button=document.getElementById('loginInfo');const toast=document.getElementById('toast');button?.addEventListener('click',()=>{toast.textContent='Der echte RFG-Login ist noch nicht angebunden. Bitte hier keine Zugangsdaten eingeben.';toast.classList.add('show');window.setTimeout(()=>toast.classList.remove('show'),3500);});
