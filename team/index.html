@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101815">
+  <title>RFG Team Hub</title>
+  <link rel="stylesheet" href="/team/style.css">
+  <script src="/team/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/team"><span class="brand-mark">RFG</span><span>TEAM <b>HUB</b></span></a><span class="status"><i></i> INTERN</span></header>
+  <main>
+    <section class="hero"><div class="eyebrow"><span></span> REALISTIC FUNFAIR GAMES</div><h1>Gemeinsam hinter<br><em>den Kulissen.</em></h1><p class="intro">Der zentrale Anlaufpunkt für das RFG-Team.</p></section>
+    <section id="loginPanel" class="panel">
+      <div class="eyebrow small">MITARBEITERBEREICH</div><h2>Mit RFG-Konto anmelden</h2>
+      <p class="muted">Verwende deine bestehenden Zugangsdaten aus dem RFG Launcher.</p>
+      <form id="loginForm">
+        <label for="username">Benutzername</label><input id="username" name="username" autocomplete="username" required maxlength="40">
+        <label for="password">Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Anmelden <span>→</span></button>
+      </form>
+      <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+      <p class="hint">Deine Anmeldung läuft verschlüsselt über den RFG-Account-Server.</p>
+    </section>
+    <section id="teamPanel" class="panel hidden">
+      <div class="welcome"><div><div class="eyebrow small">RFG TEAM HUB</div><h2>Willkommen, <span id="displayName">Teammitglied</span>!</h2></div><button id="logout" class="secondary" type="button">Abmelden</button></div>
+      <p id="roleText" class="muted"></p>
+      <div id="passwordNotice" class="notice hidden">Dein Konto ist noch für einen Passwortwechsel markiert. Bitte kläre den Wechsel mit einem Administrator, bevor du das Portal nutzt.</div>
+      <div class="features">
+        <article><span>▦</span><b>Projekte</b><small>Projektübersicht – in Vorbereitung</small></article>
+        <article><span>✓</span><b>Aufgaben</b><small>Team-Aufgaben – in Vorbereitung</small></article>
+        <article><span>◎</span><b>Support</b><small>Interne Hilfe – in Vorbereitung</small></article>
+      </div>
+      <p id="teamMessage" class="message" role="status"></p>
+    </section>
+    <p class="footnote">© RFG – Realistic Funfair Games · Interne Team-Plattform</p>
+  </main>
+</body>
+</html>
