@@ -1,1 +1,2 @@
-const button=document.getElementById('loginInfo');const toast=document.getElementById('toast');button?.addEventListener('click',()=>{toast.textContent='Der echte RFG-Login ist noch nicht angebunden. Bitte hier keine Zugangsdaten eingeben.';toast.classList.add('show');window.setTimeout(()=>toast.classList.remove('show'),3500);});
+// Der Team-Login wird sicher auf dem RFG-Account-Server bereitgestellt.
+// Diese Datei bleibt absichtlich ohne Login- oder Passwortverarbeitung auf GitHub Pages.
