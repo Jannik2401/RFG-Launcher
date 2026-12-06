@@ -366,9 +366,11 @@ app.post('/api/login', (req, res) => {
     const hashedPassword = hashPassword(password, user.salt);
     if (user.passwordHash !== hashedPassword) return res.json({ success: false, message: 'Falsches Passwort.' });
 
-    // Browser-Login: HttpOnly-Cookie, kein Passwort oder Session-Token im JavaScript.
-    const sessionId = createTeamSession(user.username);
-    res.setHeader('Set-Cookie', TEAM_SESSION_COOKIE + '=' + encodeURIComponent(sessionId) + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200');
+    // Nur das Team-Portal erhält ein Browser-Cookie. Launcher-Logins bleiben stateless.
+    if (req.body.teamPortal === true) {
+        const sessionId = createTeamSession(user.username);
+        res.setHeader('Set-Cookie', TEAM_SESSION_COOKIE + '=' + encodeURIComponent(sessionId) + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200');
+    }
 
     if (!user.displayName) {
         user.displayName = user.username;

@@ -32,6 +32,12 @@ Lege im Discord-Kanal einen Webhook an und verwende dieselbe Webhook-URL an beid
 
 Die URL gehört in Secrets/Umgebungsvariablen, nicht in den Quellcode. Wenn der Server diese Variable schon für Report-Meldungen verwendet, muss dort nichts weiter geändert werden.
 
+## RFG Team Hub
+
+- `docs/` ist die öffentliche Hub-Seite und kann über **GitHub Settings → Pages** mit Branch `main` und Ordner `/docs` veröffentlicht werden.
+- Die eigentliche Anmeldung liegt unter `/team/` und wird vom Account-Server ausgeliefert. Sie verwendet denselben `/api/login`-Endpunkt und dieselben RFG-Konten wie der Launcher.
+- Für den Login muss der Account-Server über HTTPS erreichbar sein. Das Team-Portal verwendet ein `HttpOnly`, `Secure`, `SameSite=Strict` Sitzungscookie; auf einer reinen HTTP-Verbindung funktioniert die Anmeldung absichtlich nicht.
+
 ## 2. Update-Datei
 
 Die `manifest.json` sieht so aus:
